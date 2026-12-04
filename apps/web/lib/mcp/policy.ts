@@ -64,8 +64,10 @@ export async function createApproval(input: { principal: McpPrincipal; tool: Mcp
   const id = `mcp_appr_${randomUUID().replaceAll("-", "")}`;
   const targetResourceId = typeof input.args.projectId === "string" ? input.args.projectId : typeof input.args.assessmentId === "string" ? input.args.assessmentId : null;
   const hash = parameterHash(input.args);
-  await db.$executeRaw(Prisma.sql`INSERT INTO "McpApproval" ("id","organizationId","agentId","requestedByUserId","toolId","toolVersion","resourceType","resourceId","parameterHash","status","expiresAt","createdAt","updatedAt") VALUES (${id},${input.principal.organizationId},${input.principal.agentId},${input.principal.ownerUserId},${input.tool.toolId},${input.tool.version},${targetResourceId ? "workspace_resource" : null},${targetResourceId},${hash},'PENDING',CURRENT_TIMESTAMP + INTERVAL '15 minutes',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`);
-  await db.auditEvent.create({ data: { organizationId: input.principal.organizationId, actorUserId: input.principal.ownerUserId, action: "MCP_APPROVAL_REQUESTED", resourceType: "McpApproval", resourceId: id, requestId: input.requestId, metadata: { agentId: input.principal.agentId, clientId: input.principal.clientId, toolId: input.tool.toolId, toolVersion: input.tool.version, riskLevel: input.tool.riskLevel, parameterHash: hash, targetResourceId } } });
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw(Prisma.sql`INSERT INTO "McpApproval" ("id","organizationId","agentId","requestedByUserId","toolId","toolVersion","resourceType","resourceId","parameterHash","status","expiresAt","createdAt","updatedAt") VALUES (${id},${input.principal.organizationId},${input.principal.agentId},${input.principal.ownerUserId},${input.tool.toolId},${input.tool.version},${targetResourceId ? "workspace_resource" : null},${targetResourceId},${hash},'PENDING',CURRENT_TIMESTAMP + INTERVAL '15 minutes',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`);
+    await tx.auditEvent.create({ data: { organizationId: input.principal.organizationId, actorUserId: input.principal.ownerUserId, action: "MCP_APPROVAL_REQUESTED", resourceType: "McpApproval", resourceId: id, requestId: input.requestId, metadata: { agentId: input.principal.agentId, clientId: input.principal.clientId, toolId: input.tool.toolId, toolVersion: input.tool.version, riskLevel: input.tool.riskLevel, parameterHash: hash, targetResourceId } } });
+  });
   return id;
 }
 
