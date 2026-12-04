@@ -63,7 +63,7 @@ The public pages are designed to run without production credentials. Authenticat
 
 ### Web application
 
-~~~
+~~~bash
 corepack enable
 pnpm install --frozen-lockfile
 pnpm --filter @tinlance/web dev
@@ -71,7 +71,7 @@ pnpm --filter @tinlance/web dev
 
 ### FDE API
 
-~~~
+~~~bash
 cd apps/fde-api
 python -m venv .venv
 source .venv/bin/activate
@@ -105,7 +105,7 @@ Use the public routes to inspect the commercial and engineering surface:
 
 ### Run the main validation suite
 
-~~~
+~~~bash
 pnpm typecheck
 pnpm lint
 pnpm test
@@ -115,12 +115,12 @@ pnpm format:check
 
 ### FDE API validation
 
-~~~
+~~~bash
 cd apps/fde-api
 pip install -e '.[test]'
+pytest -q
 ruff check .
 python -m pip check
-pytest -q
 ~~~
 
 The FDE API is an authenticated service boundary. Production execution requires a service credential, tenant-context signing, allowed-host configuration, and upstream FDE Mastery authentication. Do not expose those credentials in source or client-side code.
@@ -179,7 +179,7 @@ Never place secrets in NEXT_PUBLIC_* variables.
 
 The repository is a monorepo:
 
-~~~
+~~~text
 Tinlance
 ├── apps/web        Next.js application, portal, admin, and API
 ├── apps/fde-api    Authenticated FastAPI execution gateway
@@ -190,7 +190,7 @@ Tinlance
 
 The central execution relationship is:
 
-~~~
+~~~text
 Tinlance web
     |
     +--> M5 API / Core
@@ -282,6 +282,7 @@ For security problems, use [SECURITY.md](./SECURITY.md) rather than a public iss
 For contribution and review requirements, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 </details>
+
 
 ## Public indexing and crawler policy
 
