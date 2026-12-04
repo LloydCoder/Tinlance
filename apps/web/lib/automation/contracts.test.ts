@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertIndependentApprover,
+  canonicalWorkflowRequest,
   classifyFailure,
   exponentialBackoff,
   isIndependentlyVerifiedRemediation,
@@ -123,5 +124,12 @@ describe("automation contracts", () => {
   it("rejects approval by the workflow requester", () => {
     expect(() => assertIndependentApprover("requester-1", "requester-1")).toThrow("approval_self_approval_forbidden");
     expect(() => assertIndependentApprover("requester-1", "reviewer-2")).not.toThrow();
+  });
+
+  it("canonicalizes workflow idempotency payloads independent of object key order", () => {
+    const base = { projectId: "p1", assessmentId: "a1", playbookSlug: "fde-technical-assessment", triggerType: "MANUAL", input: { scope: { target: "x", region: "eu" }, dryRun: true } };
+    const reordered = { ...base, input: { dryRun: true, scope: { region: "eu", target: "x" } } };
+    expect(canonicalWorkflowRequest(base)).toBe(canonicalWorkflowRequest(reordered));
+    expect(canonicalWorkflowRequest(base)).not.toBe(canonicalWorkflowRequest({ ...base, input: { ...base.input, dryRun: false } }));
   });
 });
