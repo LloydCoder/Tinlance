@@ -16,6 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ run
     const run = await approveAutomation(runId, organizationId, approvalId, principal?.userId ?? operator!.userId, body.decision);
     return NextResponse.json({ run });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Approval failed" }, { status: 400 });
+    const message = error instanceof Error ? error.message : "Approval failed";
+    return NextResponse.json({ error: message }, { status: message === "approval_self_approval_forbidden" ? 403 : 400, headers: { "cache-control": "no-store" } });
   }
 }
