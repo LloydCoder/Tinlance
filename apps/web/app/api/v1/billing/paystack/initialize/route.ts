@@ -70,6 +70,8 @@ export async function POST(request: Request) {
     const invoice = invoiceRows[0];
     if (!invoice || !invoice.paymentAccessRequired || !invoice.customerEmail || !["sent","failed","overdue"].includes(invoice.status)) return attemptConflict(requestId, "invoice_not_payable");
     if (!Number.isSafeInteger(invoice.amountMinor) || invoice.amountMinor <= 0) return attemptConflict(requestId, "invalid_invoice_amount");
+    const currency = invoice.currency.toUpperCase();
+    if (!["NGN", "GHS", "KES", "ZAR", "USD"].includes(currency)) return attemptConflict(requestId, "currency_not_supported");
 
     const sameKey = await db.$queryRaw<PaymentAttempt[]>(Prisma.sql`
       SELECT id,status,"providerReference","authorizationUrl"
@@ -129,8 +131,8 @@ export async function POST(request: Request) {
         method: "POST",
         headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: invoice.amountMinor,
-          currency: invoice.currency,
+          amount: String(invoice.amountMinor),
+          currency,
           email: invoice.customerEmail,
           reference,
           metadata: { invoiceId: invoice.id, organizationId: invoice.organizationId, paymentId },
