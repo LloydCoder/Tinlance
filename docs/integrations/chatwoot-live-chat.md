@@ -9,7 +9,7 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 - Authenticated Tinlance users are identified only through the server-side `/api/chatwoot/identity` endpoint. The endpoint signs the Better Auth user ID with the Chatwoot website-inbox identity-validation token. That token is never exposed to the browser.
 - An optional Chatwoot Agent Bot sends signed webhook events to `/api/webhooks/chatwoot/agent-bot`.
 - The Agent Bot calls the existing public-evidence Sales Engineer service. It does not access customer workspaces, private documents, CRM records, or organization data.
-- Explicit human requests, private-data requests, and unknown-confidence answers are handed to the human inbox by moving the conversation from pending to open.
+- Explicit human requests and private-data requests are handed to the human inbox by moving the conversation from pending to open.
 
 ## Chatwoot setup
 
@@ -44,10 +44,11 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 - Signature comparison is constant-time.
 - Payload size is capped at 32 KiB and parsed with a strict schema.
 - Only incoming, non-private contact messages in pending conversations and the configured account/inbox are eligible.
-- Duplicate message IDs are checked against the existing `WebhookEvent` unique key.
+- Duplicate message IDs are checked against the existing `WebhookEvent` unique key. The event is marked `PROCESSING`, `PROCESSED`, or `FAILED`.
 - Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and bounded timeouts.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
 - A human request or a private-data request moves the conversation to open for human handling. If AI processing or the outbound reply fails, the handler also attempts to open the conversation so a human can take over.
+- Processing failures are recorded as `FAILED` in the existing webhook event ledger. Failed handoff attempts are logged without recording message content. There is no autonomous replay worker in this integration.
 
 ## Content Security Policy
 
@@ -65,8 +66,9 @@ The application CSP permits the configured Chatwoot origin for the widget script
 - [ ] Unauthenticated identity requests return 401.
 - [ ] Invalid signatures, stale timestamps, oversized payloads, and account/inbox mismatches are rejected.
 - [ ] AI answers are grounded in the existing approved public evidence.
-- [ ] Explicit human requests and unsupported questions move conversations to open.
+- [ ] Explicit human requests and private-data requests move conversations to open.
 - [ ] Duplicate webhook message IDs do not produce duplicate bot replies.
+- [ ] Failed AI/reply operations attempt human handoff and are marked `FAILED` for operator investigation.
 - [ ] No Chatwoot credentials or customer conversation contents are written to application logs.
 - [ ] CI, dependency audit, static security, build, and relevant tests pass.
 
