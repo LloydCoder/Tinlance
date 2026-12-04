@@ -56,7 +56,7 @@ export function ChatwootWidget() {
     let baseUrl: URL;
     try {
       baseUrl = new URL(configuredBaseUrl);
-      if (baseUrl.protocol !== "https:" && baseUrl.hostname !== "localhost") return;
+      if (baseUrl.protocol !== "https:") return;
       if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash || baseUrl.pathname !== "/") return;
     } catch {
       return;
