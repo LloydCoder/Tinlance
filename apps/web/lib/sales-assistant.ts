@@ -134,7 +134,7 @@ function safeFallback(message: string, intent: SalesIntent, evidence: PublicEvid
   return "Tinlance focuses publicly on AI Engineering, Forward-Deployed Engineering, AI Security, and Enterprise Automation. I can help you reason about an architecture, identify the likely engineering path, or determine whether a technical assessment is appropriate.";
 }
 
-async function modelAnswer(message: string, history: Array<{ role: "user" | "assistant"; content: string }>, evidence: PublicEvidence[]): Promise<string | null> {
+async function modelAnswer(message: string, history: Array<{ role: "user" | "assistant"; content: string }>, evidence: PublicEvidence[], timeoutMs = 15_000): Promise<string | null> {
   const endpoint = process.env.TINLANCE_SALES_MODEL_ENDPOINT?.trim();
   if (!endpoint) return null;
   let url: URL;
@@ -170,7 +170,7 @@ async function modelAnswer(message: string, history: Array<{ role: "user" | "ass
         ...(process.env.TINLANCE_SALES_MODEL_TOKEN ? { authorization: `Bearer ${process.env.TINLANCE_SALES_MODEL_TOKEN}` } : {}),
       },
       body: JSON.stringify({ model, messages, temperature: 0.1, max_tokens: 700 }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return null;
     const body = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
@@ -183,14 +183,17 @@ async function modelAnswer(message: string, history: Array<{ role: "user" | "ass
   }
 }
 
-export async function answerSalesQuestion(input: z.input<typeof salesAssistantInput>) {
+export async function answerSalesQuestion(
+  input: z.input<typeof salesAssistantInput>,
+  options: { modelTimeoutMs?: number } = {},
+) {
   const parsed = salesAssistantInput.parse(input);
   const intent = classify(parsed.message);
   const evidence = evidenceFor(parsed.message);
   const answer =
     intent === "PRIVATE_DATA_REQUEST"
       ? safeFallback(parsed.message, intent, evidence)
-      : (await modelAnswer(parsed.message, parsed.history, evidence)) ??
+      : (await modelAnswer(parsed.message, parsed.history, evidence, options.modelTimeoutMs)) ??
         safeFallback(parsed.message, intent, evidence);
   return {
     answer,
