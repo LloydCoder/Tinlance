@@ -147,3 +147,32 @@ export function assertIndependentApprover(requestedByUserId: string | null | und
     throw new Error("approval_self_approval_forbidden");
   }
 }
+
+export function canonicalWorkflowRequest(input: {
+  projectId: string;
+  assessmentId?: string;
+  playbookSlug: string;
+  playbookVersionId?: string;
+  triggerType: string;
+  input: Record<string, unknown>;
+}) {
+  const canonicalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonicalize);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, nested]) => [key, canonicalize(nested)]),
+      );
+    }
+    return value;
+  };
+  return JSON.stringify(canonicalize({
+    projectId: input.projectId,
+    assessmentId: input.assessmentId ?? null,
+    playbookSlug: input.playbookSlug,
+    playbookVersionId: input.playbookVersionId ?? null,
+    triggerType: input.triggerType,
+    input: input.input,
+  }));
+}
