@@ -54,16 +54,39 @@ export async function POST(request: Request) {
         await tx.$executeRaw`INSERT INTO "ReconciliationException" ("id", "organizationId", "invoiceId", "type", "details") VALUES (${newId()}, ${invoice.organizationId}, ${invoice.id}, 'AMOUNT_OR_CURRENCY_MISMATCH', ${JSON.stringify({ eventId, reference, eventType, receivedAmount: data.amount, receivedCurrency: data.currency })}::jsonb)`;
         return;
       }
-      if (!canTransition(invoice.status, nextStatus)) { await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: `paystack.${eventType}.invalid_transition`, resourceType: "invoice", resourceId: invoice.id, requestId, metadata: { eventId, reference, eventType, previousStatus: invoice.status, nextStatus } } }); return; }
       const providerTransactionId = data.id == null ? null : String(data.id);
       const paymentRows = paymentRecord ? [{ id: paymentRecord.id, status: paymentRecord.status }] : await tx.$queryRaw<Array<{ id: string; status: string }>>`SELECT "id", "status" FROM "Payment" WHERE "provider" = 'paystack' AND "providerReference" = ${reference} LIMIT 1`;
-      if (invoice.status === "paid" && nextStatus === "paid" && paymentRows[0]?.status === "SUCCEEDED") { await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.success.replay", resourceType: "payment", resourceId: paymentRows[0].id, requestId, metadata: { eventId, reference } } }); return; }
+      if (invoice.status === "paid" && nextStatus === "paid" && paymentRows[0]?.status === "SUCCEEDED") {
+        await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.success.replay", resourceType: "payment", resourceId: paymentRows[0].id, requestId, metadata: { eventId, reference } } });
+        return;
+      }
+      if (["paid", "refunded"].includes(invoice.status) && nextStatus === "paid") {
+        const duplicatePaymentId = paymentRows[0]?.id ?? newId();
+        if (paymentRows[0]) {
+          await tx.$executeRaw`UPDATE "Payment" SET status='SUCCEEDED',"providerTransactionId"=COALESCE(${providerTransactionId},"providerTransactionId"),"lastProviderEventId"=${eventId},"updatedAt"=NOW() WHERE id=${duplicatePaymentId}`;
+        } else {
+          await tx.$executeRaw`INSERT INTO "Payment" ("id","invoiceId","organizationId","provider","providerReference","providerTransactionId","status","amountMinor","currency","lastProviderEventId") VALUES (${duplicatePaymentId},${invoice.id},${invoice.organizationId},'paystack',${reference},${providerTransactionId},'SUCCEEDED',${invoice.amountMinor},${invoice.currency},${eventId}) ON CONFLICT ("providerReference") DO NOTHING`;
+        }
+        const exceptionType = invoice.status === "paid" ? "DUPLICATE_SUCCESSFUL_PAYMENT" : "PAYMENT_AFTER_REFUND";
+        await tx.$executeRaw`INSERT INTO "ReconciliationException" ("id","organizationId","invoiceId","type","details") VALUES (${newId()},${invoice.organizationId},${invoice.id},${exceptionType},${JSON.stringify({ eventId, reference, paymentId: duplicatePaymentId, providerTransactionId, invoiceStatus: invoice.status })}::jsonb)`;
+        await tx.$executeRaw`UPDATE "Payment" SET status='FAILED',"failureReason"='superseded_by_terminal_invoice',"updatedAt"=NOW() WHERE "invoiceId"=${invoice.id} AND provider='paystack' AND status IN ('CREATED','PENDING') AND id <> ${duplicatePaymentId}`;
+        await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.success.reconciliation_required", resourceType: "payment", resourceId: duplicatePaymentId, requestId, metadata: { eventId, reference, invoiceStatus: invoice.status, exceptionType } } });
+        return;
+      }
+      if (["paid", "refunded"].includes(invoice.status) && nextStatus === "failed") {
+        const failedPaymentId = paymentRows[0]?.id;
+        if (failedPaymentId) await tx.$executeRaw`UPDATE "Payment" SET status='FAILED',"lastProviderEventId"=${eventId},"updatedAt"=NOW() WHERE id=${failedPaymentId} AND status IN ('CREATED','PENDING','FAILED')`;
+        await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.failed.after_terminal_invoice", resourceType: "payment", resourceId: failedPaymentId ?? invoice.id, requestId, metadata: { eventId, reference, invoiceStatus: invoice.status } } });
+        return;
+      }
+      if (!canTransition(invoice.status, nextStatus)) { await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: `paystack.${eventType}.invalid_transition`, resourceType: "invoice", resourceId: invoice.id, requestId, metadata: { eventId, reference, eventType, previousStatus: invoice.status, nextStatus } } }); return; }
       let paymentId = paymentRows[0]?.id ?? null;
       const paymentStatus = nextStatus === "paid" ? "SUCCEEDED" : nextStatus === "refunded" ? "REFUNDED" : "FAILED";
       if (!paymentId) { paymentId = newId(); await tx.$executeRaw`INSERT INTO "Payment" ("id", "invoiceId", "organizationId", "provider", "providerReference", "providerTransactionId", "status", "amountMinor", "currency", "lastProviderEventId") VALUES (${paymentId}, ${invoice.id}, ${invoice.organizationId}, 'paystack', ${reference}, ${providerTransactionId}, ${paymentStatus}, ${invoice.amountMinor}, ${invoice.currency}, ${eventId}) ON CONFLICT ("providerReference") DO UPDATE SET "providerTransactionId" = EXCLUDED."providerTransactionId", "status" = EXCLUDED."status", "lastProviderEventId" = EXCLUDED."lastProviderEventId", "updatedAt" = NOW()`; }
       else await tx.$executeRaw`UPDATE "Payment" SET "status" = ${paymentStatus}, "providerTransactionId" = COALESCE(${providerTransactionId}, "providerTransactionId"), "lastProviderEventId" = ${eventId}, "updatedAt" = NOW() WHERE "id" = ${paymentId}`;
       if (invoice.status !== nextStatus) await tx.invoice.update({ where: { id: invoice.id }, data: { status: nextStatus } });
       if (nextStatus === "paid") await tx.$executeRaw`UPDATE "Invoice" SET "paidAt" = NOW() WHERE "id" = ${invoice.id}`;
+      if (nextStatus === "paid") await tx.$executeRaw`UPDATE "Payment" SET status='FAILED',"failureReason"='superseded_by_paid_invoice',"updatedAt"=NOW() WHERE "invoiceId"=${invoice.id} AND provider='paystack' AND status IN ('CREATED','PENDING') AND id <> ${paymentId}`;
       await auditCommercialTransition({ organizationId: invoice.organizationId, action: `payment.${nextStatus === "paid" ? "succeeded" : nextStatus}`, resourceType: "payment", resourceId: paymentId, requestId, previousState: paymentRows[0]?.status ?? "CREATED", newState: paymentStatus, metadata: { provider: "paystack", reference, providerTransactionId }, tx });
       await auditCommercialTransition({ organizationId: invoice.organizationId, action: `invoice.${nextStatus}`, resourceType: "invoice", resourceId: invoice.id, requestId, previousState: invoice.status, newState: nextStatus, metadata: { reference, eventId }, tx });
 
