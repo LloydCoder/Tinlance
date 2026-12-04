@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { getRequestId } from "@/lib/security/request-id";
+import { getClientIp } from "@/lib/security/client-ip";
+import { enforcePublicRateLimit } from "@/lib/security/rate-limit";
 import { newId, recordOutboxEvent } from "@/lib/platform/lifecycle";
 import { validateProductionEnv } from "@/lib/security/env";
 import { Prisma } from "@prisma/client";
@@ -10,7 +12,9 @@ import { canonicalAppUrl, isTrustedPaystackCheckoutUrl } from "@/lib/commercial/
 const MAX_BODY_BYTES = 4_096;
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
-  try { validateProductionEnv({ billing: true }); } catch { return NextResponse.json({ error: "billing_not_configured", requestId }, { status: 503 }); }
+  const limit = await enforcePublicRateLimit(`payment-initialize:${getClientIp(request)}`, "expensive");
+  if (!limit.allowed) return NextResponse.json({ error: "rate_limited", requestId }, { status: 429, headers: { "cache-control": "no-store", "retry-after": String(limit.retryAfter ?? 60), "x-request-id": requestId } });
+  try { validateProductionEnv({ billing: true }); } catch { return NextResponse.json({ error: "billing_not_configured", requestId }, { status: 503, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
   try {
     const bodyText = await request.text();
     if (new TextEncoder().encode(bodyText).byteLength > MAX_BODY_BYTES) return NextResponse.json({ error: "payload_too_large", requestId }, { status: 413 });
@@ -22,9 +26,9 @@ export async function POST(request: Request) {
     const tokenHash = createHash("sha256").update(tokenValue).digest("hex");
     const token = await db.$queryRaw<Array<{ entityId: string; expiresAt: Date; consumedAt: Date | null }>>`SELECT "entityId", "expiresAt", "consumedAt" FROM "CommercialToken" WHERE "kind" = 'payment' AND "tokenHash" = ${tokenHash} LIMIT 1`;
     if (!token[0] || token[0].consumedAt || token[0].expiresAt <= new Date()) return NextResponse.json({ error: "payment_link_invalid", requestId }, { status: 404 });
-    const invoiceRows = await db.$queryRaw<Array<{ id: string; organizationId: string; customerEmail: string | null; amountMinor: number; currency: string; status: string; externalId: string | null }>>`SELECT "id", "organizationId", "customerEmail", "amountMinor", "currency", "status", "externalId" FROM "Invoice" WHERE "id" = ${token[0].entityId} LIMIT 1`;
+    const invoiceRows = await db.$queryRaw<Array<{ id: string; organizationId: string; customerEmail: string | null; amountMinor: number; currency: string; status: string; externalId: string | null; paymentAccessRequired: boolean }>>`SELECT "id", "organizationId", "customerEmail", "amountMinor", "currency", "status", "externalId", "paymentAccessRequired" FROM "Invoice" WHERE "id" = ${token[0].entityId} LIMIT 1`;
     const invoice = invoiceRows[0];
-    if (!invoice || !invoice.customerEmail || !invoice.externalId) return NextResponse.json({ error: "invoice_not_payable", requestId }, { status: 409 });
+    if (!invoice || !invoice.paymentAccessRequired || !invoice.customerEmail || !invoice.externalId) return NextResponse.json({ error: "invoice_not_payable", requestId }, { status: 409, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     if (["paid", "refunded"].includes(invoice.status)) return NextResponse.json({ error: "invoice_already_settled", requestId }, { status: 409 });
     if (!Number.isSafeInteger(invoice.amountMinor) || invoice.amountMinor <= 0) return NextResponse.json({ error: "invalid_invoice_amount", requestId }, { status: 409 });
     const existing = await db.$queryRaw<Array<{ id: string; status: string; providerReference: string }>>`SELECT "id", "status", "providerReference" FROM "Payment" WHERE "invoiceId" = ${invoice.id} AND "provider" = 'paystack' ORDER BY "createdAt" DESC LIMIT 1`;
