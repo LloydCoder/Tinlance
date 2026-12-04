@@ -180,7 +180,9 @@ export async function answerSalesQuestion(input: z.input<typeof salesAssistantIn
   const parsed = salesAssistantInput.parse(input);
   const intent = classify(parsed.message);
   const evidence = evidenceFor(parsed.message);
-  const answer = (await modelAnswer(parsed.message, parsed.history, evidence)) ?? safeFallback(parsed.message, intent, evidence);
+  const answer = intent === "PRIVATE_DATA_REQUEST"
+    ? safeFallback(parsed.message, intent, evidence)
+    : (await modelAnswer(parsed.message, parsed.history, evidence)) ?? safeFallback(parsed.message, intent, evidence);
   return {
     answer,
     intent,
