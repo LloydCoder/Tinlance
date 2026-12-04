@@ -4,6 +4,14 @@ import { useEffect, useState } from "react";
 
 type PaymentResponse = { authorizationUrl?: string; error?: string };
 
+const errorMessages: Record<string, string> = {
+  payment_attempt_initializing: "Your secure payment session is still being prepared. Try again in a moment.",
+  payment_attempt_unavailable: "An earlier payment attempt needs reconciliation. Please contact Tinlance before retrying.",
+  payment_attempt_failed: "This payment attempt failed. You can start a new attempt.",
+  payment_initialization_failed: "Paystack could not start checkout. Please try again.",
+  invoice_not_payable: "This invoice is no longer payable.",
+};
+
 export default function PayNowButton({ token }: { token: string }) {
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,7 +47,7 @@ export default function PayNowButton({ token }: { token: string }) {
       }
       window.location.assign(checkout.toString());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message.replaceAll("_", " ") : "payment initialization failed");
+      setError(cause instanceof Error ? (errorMessages[cause.message] ?? cause.message.replaceAll("_", " ")) : "Payment initialization failed.");
       setLoading(false);
     }
   }
