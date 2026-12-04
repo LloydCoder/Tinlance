@@ -121,7 +121,14 @@ async function processAgentMessage(input: {
   token: string;
   humanAgentId?: string;
 }) {
-  const { content, conversationId, accountId, baseUrl, token, humanAgentId } = input;
+  const {
+    content,
+    conversationId,
+    accountId,
+    baseUrl,
+    token,
+    humanAgentId,
+  } = input;
   const prefix =
     "api/v1/accounts/" +
     encodeURIComponent(accountId) +
