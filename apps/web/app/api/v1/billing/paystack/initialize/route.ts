@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       LIMIT 1
     `;
     const invoice = invoiceRows[0];
-    if (!invoice || !invoice.paymentAccessRequired || !invoice.customerEmail || !["sent","failed"].includes(invoice.status)) return attemptConflict(requestId, "invoice_not_payable");
+    if (!invoice || !invoice.paymentAccessRequired || !invoice.customerEmail || !["sent","failed","overdue"].includes(invoice.status)) return attemptConflict(requestId, "invoice_not_payable");
     if (!Number.isSafeInteger(invoice.amountMinor) || invoice.amountMinor <= 0) return attemptConflict(requestId, "invalid_invoice_amount");
 
     const sameKey = await db.$queryRaw<PaymentAttempt[]>(Prisma.sql`
