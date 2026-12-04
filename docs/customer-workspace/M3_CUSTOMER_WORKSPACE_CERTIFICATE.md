@@ -2,9 +2,9 @@
 
 ## Status
 
-**M3 FDE CUSTOMER WORKSPACE: BLOCKED — IMPLEMENTATION HARDENING IN PROGRESS**
+**M3 FDE CUSTOMER WORKSPACE: BLOCKED — LIVE PRODUCTION ACCEPTANCE OUTSTANDING**
 
-This certificate remains BLOCKED until the latest implementation is merged, the exact-head preview and required workflows are green, and the live customer/FDE production acceptance tests have current evidence. A successful main deployment or source-level integration test is not a substitute for live customer acceptance.
+The M3 implementation and independent-verification hardening are merged. Repository CI and production deployment evidence are available, but this certificate remains BLOCKED until the live customer/FDE production acceptance tests below have current, retained evidence. A successful source-level test or deployment is not a substitute for customer acceptance.
 
 ## Implementation
 
@@ -12,8 +12,8 @@ This certificate remains BLOCKED until the latest implementation is merged, the 
 - Evidence storage-host validation: PR #146, merged.
 - Super-admin-only cross-tenant boundary: PR #147, merged.
 - Evidence download integrity verification: PR #148, merged.
-- Independent remediation verification enforcement: PR #149, open; latest CI and preview gates pending.
-- Current main commit after PR #148: `6c8f3d59f198778f94a882aaf3e94cf0e8e003db`.
+- Independent remediation verification enforcement: PR #149, merged as `05ee428eb3f47bada07fd24baeea338011e46018` on 2026-11-14.
+- Current audited main commit: `f4a130d4d44363783cd866a664a12142afcb4334` (2026-12-04).
 - Customer routes: implemented.
 - Workspace API routes: implemented.
 - Project lifecycle: implemented.
@@ -22,7 +22,7 @@ This certificate remains BLOCKED until the latest implementation is merged, the 
 - Evidence metadata/hash/private-storage boundary: implemented.
 - Report lifecycle/versioning: implemented.
 - Remediation lifecycle: implemented.
-- Verification workflow: implemented; independent-verifier hardening is pending PR #149.
+- Verification workflow: implemented and merged, including independent-verifier enforcement.
 - Evidence requests: implemented.
 - Canonical audit integration: implemented.
 
@@ -38,8 +38,8 @@ This certificate remains BLOCKED until the latest implementation is merged, the 
 - Upload validation/quota controls: implemented.
 - Published report immutability: implemented.
 - AI high-impact action boundary: documented and enforced by the permission model.
-- Generic finding/remediation transitions cannot directly set `VERIFIED`: implemented on PR #149 branch; merge pending.
-- Dedicated verification requires a ready remediation, a pending finding, a verifier distinct from the remediation owner, and an atomic verification/audit transaction: implemented on PR #149 branch; merge pending.
+- Generic finding/remediation transitions cannot directly set `VERIFIED`: merged in PR #149.
+- Dedicated verification requires a ready remediation, a pending finding, a verifier distinct from the remediation owner, and an atomic verification/audit transaction: merged in PR #149.
 
 ## FDE integration
 
@@ -53,22 +53,19 @@ This certificate remains BLOCKED until the latest implementation is merged, the 
 
 ## CI and deployment evidence
 
-### Main commit after PR #148
+### Current main commit
 
-- Commit: `6c8f3d59f198778f94a882aaf3e94cf0e8e003db`.
-- GitHub Actions: 17/17 main-branch workflow runs completed successfully, including web application, DAST, AI security, M6–M10, FDE/FDSE integration, enterprise validation, Phase VI, supply-chain and container validation.
-- Production Vercel deployment: READY.
-- Production aliases include `www.tinlance.com` and `tinlance.com`.
-- Gate E production smoke workflow: successful.
+- Commit: `f4a130d4d44363783cd866a664a12142afcb4334`.
+- GitHub Actions evidence: workflow run `47312113088` completed with all 10 CI jobs successful; the exact commit also has successful M6–M10, FDSE integration, enterprise validation, Phase VI, supply-chain, secret-scan and production-smoke workflows.
+- GitHub deployment status: Vercel reports successful deployment for this commit.
+- Production canonical-host and Gate E smoke checks passed in the recorded CI evidence.
 
-### PR #149
+### PR #149 — merged
 
 - PR: https://github.com/LloydCoder/Tinlance/pull/149
+- Merge commit: `05ee428eb3f47bada07fd24baeea338011e46018`.
 - Purpose: enforce independent remediation verification and close the generic VERIFIED-transition bypass.
-- Latest exact-head CI/security workflows: running; do not treat pending or canceled checks as green.
-- Vercel preview: blocked before application build by Neon preview-branch capacity. The Neon project is at its 10-branch limit, so a preview branch for PR #149 has not been provisioned.
-- This is a preview-provisioning blocker, not a production deployment failure. Production remains on the READY main deployment.
-- The stale candidate identified for capacity recovery is the preview database for closed, unmerged PR #142, superseded by merged PR #143. Its deletion requires explicit approval and is not included in this certificate as completed.
+- The PR is closed and merged; its historical preview-provisioning issue is no longer an open merge blocker.
 
 ## Production acceptance
 
@@ -93,4 +90,4 @@ These are still pending production acceptance. CI, source tests and a READY depl
 - Canonical report output is authenticated HTML; PDF generation is not claimed.
 - Live FDE execution must be observed in deployment.
 
-**Certification remains BLOCKED until PR #149 is merged with green exact-head checks, the preview is READY, and every production acceptance test above has current evidence.**
+**Certification remains BLOCKED until every production acceptance test above has current evidence and an authorized customer/technical owner accepts the result. Repository CI and deployment success do not satisfy this gate.**
