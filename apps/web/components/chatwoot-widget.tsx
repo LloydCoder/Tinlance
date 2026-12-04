@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 type ChatwootIdentity = {
   id: string;
@@ -26,12 +26,29 @@ declare global {
         email: string;
         identifier_hash: string;
       }) => void;
+      toggle: (state?: "open" | "close") => void;
+      reset: () => void;
     };
   }
 }
 
+const CHAT_CONSENT_KEY = "tinlance-chatwoot-consent";
+
 export function ChatwootWidget() {
+  const [enabled, setEnabled] = useState(false);
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
+    try {
+      setEnabled(window.sessionStorage.getItem(CHAT_CONSENT_KEY) === "granted");
+    } catch {
+      // The visitor can still explicitly enable chat for the current page view.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+
     const configuredBaseUrl = process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
     const websiteToken = process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN?.trim();
     if (!configuredBaseUrl || !websiteToken) return;
@@ -40,7 +57,7 @@ export function ChatwootWidget() {
     try {
       baseUrl = new URL(configuredBaseUrl);
       if (baseUrl.protocol !== "https:" && baseUrl.hostname !== "localhost") return;
-      if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) return;
+      if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash || baseUrl.pathname !== "/") return;
     } catch {
       return;
     }
@@ -55,6 +72,8 @@ export function ChatwootWidget() {
     };
 
     const onReady = () => {
+      setReady(true);
+      window.$chatwoot?.toggle("open");
       void fetch("/api/chatwoot/identity", {
         method: "GET",
         credentials: "same-origin",
@@ -75,24 +94,62 @@ export function ChatwootWidget() {
       });
     };
 
+    const onSignedOut = () => {
+      window.$chatwoot?.reset();
+    };
+
     window.addEventListener("chatwoot:ready", onReady);
+    window.addEventListener("tinlance:auth-signed-out", onSignedOut);
+
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    const runSdk = () => window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
     if (!script) {
       script = document.createElement("script");
       script.id = scriptId;
-      script.src = `${origin}/packs/js/sdk.js`;
+      script.src = origin + "/packs/js/sdk.js";
       script.async = true;
       script.defer = true;
-      script.onload = () => window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
+      script.onload = runSdk;
       document.head.appendChild(script);
     } else if (window.chatwootSDK) {
-      window.chatwootSDK.run({ websiteToken, baseUrl: origin });
+      runSdk();
+    } else {
+      script.addEventListener("load", runSdk, { once: true });
     }
 
     return () => {
       window.removeEventListener("chatwoot:ready", onReady);
+      window.removeEventListener("tinlance:auth-signed-out", onSignedOut);
     };
-  }, []);
+  }, [enabled]);
 
-  return null;
+  function enableChat() {
+    try {
+      window.sessionStorage.setItem(CHAT_CONSENT_KEY, "granted");
+    } catch {
+      // Consent remains valid for this page view if storage is unavailable.
+    }
+    setEnabled(true);
+  }
+
+  if (!process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL || !process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN || ready) {
+    return null;
+  }
+
+  return (
+    <div className="fixed bottom-5 right-5 z-[80] flex max-w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl">
+      <p className="text-sm font-semibold text-neutral-950">Chat with Tinlance</p>
+      <p className="text-xs leading-5 text-neutral-600">
+        Start chat to load our Chatwoot support widget. Chat messages and basic visitor context will be processed to respond to your request. Do not share passwords, API keys, or confidential customer data.
+      </p>
+      <button
+        type="button"
+        onClick={enableChat}
+        disabled={enabled}
+        className="rounded-xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-70"
+      >
+        {enabled ? "Loading live chat…" : "Start live chat"}
+      </button>
+    </div>
+  );
 }
