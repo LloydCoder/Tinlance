@@ -141,6 +141,8 @@ The application uses optional development configuration but validates a stricter
 | RESEND_API_KEY | Transactional email | Required only when email flows are enabled |
 | RESEND_FROM_EMAIL | Transactional sender | Required only when email flows are enabled |
 | CRON_SECRET | Internal scheduled-worker protection | Required when outbox/cron production flows are enabled |
+| DATABASE_URL_UNPOOLED | Direct Neon/PostgreSQL connection for explicitly enabled production migrations | Required only when MIGRATE_PRODUCTION=true |
+| MIGRATE_PRODUCTION | Explicit opt-in for production-main Prisma migrations during the Vercel build | Must be true only for an authorized production migration rollout |
 | FDE_ALLOWED_HOSTS | FDE API trusted-host allowlist | localhost,127.0.0.1,testserver by default |
 | FDE_SERVICE_TOKEN | Tinlance-to-FDE API authentication | Required for authenticated execution |
 | FDE_ENV | FDE API execution mode | production by default |
