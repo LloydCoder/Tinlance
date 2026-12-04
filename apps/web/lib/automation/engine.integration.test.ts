@@ -83,8 +83,8 @@ describe("M4 durable workflow persistence", () => {
       VALUES (${leadId},${orgA},'M4 Test Organization','M4 Test Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment',CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey")
-      VALUES (${assessmentId},${orgA},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`})
+      INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey","updatedAt")
+      VALUES (${assessmentId},${orgA},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`},CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
       INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version)
@@ -174,8 +174,8 @@ describe("M4 durable workflow persistence", () => {
       VALUES (${leadId},${organizationId},'M4 Verification Org','M4 Verification Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment',CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey")
-      VALUES (${assessmentId},${organizationId},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`})
+      INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey","updatedAt")
+      VALUES (${assessmentId},${organizationId},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`},CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
       INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version)
