@@ -281,6 +281,10 @@ export async function POST(request: Request) {
   }
 
   const messageId = String(event.id);
+  const rawDeliveryId = request.headers.get("x-chatwoot-delivery") ?? "";
+  const deliveryId = /^[A-Za-z0-9-]{1,128}$/.test(rawDeliveryId)
+    ? rawDeliveryId
+    : undefined;
   const eventKey = {
     provider: "chatwoot-agent-bot",
     eventId: messageId,
@@ -336,6 +340,7 @@ export async function POST(request: Request) {
 
     console.error("chatwoot_agent_bot_idempotency_failed", {
       messageId,
+      deliveryId,
       error,
     });
     return NextResponse.json(
@@ -353,7 +358,11 @@ export async function POST(request: Request) {
       token,
     });
   } catch (error) {
-    console.error("chatwoot_agent_bot_failed", { messageId, error });
+    console.error("chatwoot_agent_bot_failed", {
+      messageId,
+      deliveryId,
+      error,
+    });
     try {
       await db.webhookEvent.update({
         where: { provider_eventId: eventKey },
