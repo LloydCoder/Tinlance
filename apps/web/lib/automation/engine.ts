@@ -5,7 +5,7 @@ import { generateAssessmentReport } from "@/lib/workspace/report";
 import { authorizeWorkflowStep } from "@/lib/security-gateway/workflow";
 import { ensureProjectWorkspaceState } from "@/lib/workspace/service";
 import { assertProjectTransition, assertReportTransition } from "@/lib/workspace/workflow";
-import { isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, scheduledNextRunAt, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
+import { assertIndependentApprover, isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, scheduledNextRunAt, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
 
 export type AutomationStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED" | "EXPIRED";
 export type StepStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -751,8 +751,8 @@ async function failRun(run: RunRow, error: unknown) {
 
 export async function approveAutomation(runId: string, organizationId: string, approvalId: string, actorUserId: string, decision: "APPROVED" | "REJECTED") {
   return db.$transaction(async tx => {
-    const rows = await tx.$queryRaw<Array<{ id: string; status: string; workflow_run_id: string; step_id: string }>>(Prisma.sql`
-      SELECT id,status,"workflow_run_id","step_id"
+    const rows = await tx.$queryRaw<Array<{ id: string; status: string; workflow_run_id: string; step_id: string; requested_by_user_id: string | null }>>(Prisma.sql`
+      SELECT id,status,"workflow_run_id","step_id","requested_by_user_id"
       FROM "automation_approvals"
       WHERE id=${approvalId} AND "organization_id"=${organizationId}
       FOR UPDATE
@@ -766,6 +766,7 @@ export async function approveAutomation(runId: string, organizationId: string, a
       FOR UPDATE
     `))[0];
     if (!run || run.status !== "WAITING_FOR_APPROVAL") throw new Error("workflow is not awaiting approval");
+    assertIndependentApprover(approval.requested_by_user_id ?? run.initiating_actor_user_id, actorUserId);
     const currentSteps = await tx.$queryRaw<Array<{ id: string; step_type: string }>>(Prisma.sql`
       SELECT id,"step_type" FROM "automation_workflow_steps"
       WHERE "workflow_run_id"=${runId} AND ordinal=${run.current_step}
@@ -775,18 +776,34 @@ export async function approveAutomation(runId: string, organizationId: string, a
       throw new Error("approval is not for the current workflow step");
     }
 
-    await tx.$executeRaw(Prisma.sql`
+    const approvalUpdate = await tx.$executeRaw(Prisma.sql`
       UPDATE "automation_approvals"
       SET status=${decision},decision=${decision},"approved_by_user_id"=${actorUserId},"decided_at"=${now()}
       WHERE id=${approvalId} AND status='PENDING'
     `);
-    await tx.$executeRaw(Prisma.sql`
+    if (approvalUpdate !== 1) throw new Error("approval_decision_race");
+    const runUpdate = await tx.$executeRaw(Prisma.sql`
       UPDATE "automation_workflow_runs"
       SET status=CASE WHEN ${decision}='APPROVED' THEN 'RUNNING' ELSE 'FAILED' END,
         "error_code"=CASE WHEN ${decision}='REJECTED' THEN 'APPROVAL_REJECTED' ELSE NULL END,
+        "completed_at"=CASE WHEN ${decision}='REJECTED' THEN ${now()} ELSE NULL END,
+        "lease_owner"=NULL,"lease_expires_at"=NULL,"next_run_at"=NULL,
         "updated_at"=${now()}
-      WHERE id=${runId} AND "organization_id"=${organizationId}
+      WHERE id=${runId} AND "organization_id"=${organizationId} AND status='WAITING_FOR_APPROVAL'
     `);
+    if (runUpdate !== 1) throw new Error("approval_run_transition_race");
+    if (decision === "REJECTED") {
+      const scheduleId = stateValue(run, "scheduleId");
+      if (typeof scheduleId === "string") {
+        await tx.$executeRaw(Prisma.sql`
+          UPDATE "automation_schedules"
+          SET status='PAUSED',"active_run_id"=NULL,
+            "last_error"='approval_rejected',"failure_count"="failure_count"+1,
+            "lease_owner"=NULL,"lease_expires_at"=NULL,"updated_at"=${now()}
+          WHERE id=${scheduleId} AND "organization_id"=${organizationId} AND "active_run_id"=${runId}
+        `);
+      }
+    }
 
     const reportId = stateValue(run, "reportId");
     if (decision === "APPROVED" && typeof reportId === "string") {
