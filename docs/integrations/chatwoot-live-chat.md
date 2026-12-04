@@ -47,7 +47,7 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 - Duplicate message IDs are checked against the existing `WebhookEvent` unique key.
 - Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and bounded timeouts.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
-- A human request or an answer requiring unsupported/private information moves the conversation to open for human handling.
+- A human request or a private-data request moves the conversation to open for human handling. If AI processing or the outbound reply fails, the handler also attempts to open the conversation so a human can take over.
 
 ## Content Security Policy
 
