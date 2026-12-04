@@ -11,7 +11,7 @@ M1 uses the existing Lead, Assessment, Opportunity, Booking, Proposal, Invoice a
 - The public intake endpoint requires a bounded JSON payload, an idempotency key, rate limiting and schema validation.
 - Lead, Assessment, Opportunity and AuditEvent records are created in one database transaction.
 - Qualification is a deterministic signal score; it is a routing aid, not an autonomous deal decision.
-- Duplicate submissions resolve through the assessment idempotency key.
+- Duplicate submissions resolve through the assessment idempotency key; reusing the key with a different intake payload is rejected.
 - Growth events are emitted after the transaction and cannot roll back the commercial record.
 
 ## Qualification and opportunity lifecycle
@@ -43,7 +43,7 @@ Disqualified or otherwise ineligible opportunities cannot be booked. The transit
 
 - Invoice schema fields represent proposal linkage, customer email, payment access, paid timestamp and due timestamp.
 - Raw invoice creation supplies the required `updatedAt` timestamp.
-- Paystack checkout initialization uses the server-side secret, an invoice-bound reference, an idempotency key and a strict trusted checkout host.
+- Paystack checkout initialization is rate-limited, requires the invoice payment-access flag, and uses the server-side secret, an invoice-bound reference, an idempotency key and a strict trusted checkout host.
 - Webhooks verify the Paystack HMAC-SHA512 signature before parsing or processing.
 - Webhook events are idempotent; invoice amount/currency are compared with the provider payload before settlement.
 - Payment, invoice, entitlement, engagement and onboarding changes are transactional; outbox events handle downstream delivery.
