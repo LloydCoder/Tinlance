@@ -43,6 +43,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       return;
     }
 
+    window.dispatchEvent(new Event("tinlance:auth-signed-in"));
     router.replace("/portal");
     router.refresh();
   }
