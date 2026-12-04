@@ -71,9 +71,7 @@ export function ChatwootWidget() {
       launcherTitle: "Chat with Tinlance",
     };
 
-    const onReady = () => {
-      setReady(true);
-      window.$chatwoot?.toggle("open");
+    const identifySession = () => {
       void fetch("/api/chatwoot/identity", {
         method: "GET",
         credentials: "same-origin",
@@ -94,12 +92,20 @@ export function ChatwootWidget() {
       });
     };
 
+    const onReady = () => {
+      setReady(true);
+      window.$chatwoot?.toggle("open");
+      identifySession();
+    };
+
+    const onSignedIn = () => identifySession();
     const onSignedOut = () => {
       window.$chatwoot?.reset();
     };
 
     window.addEventListener("chatwoot:ready", onReady);
     window.addEventListener("tinlance:auth-signed-out", onSignedOut);
+    window.addEventListener("tinlance:auth-signed-in", onSignedIn);
 
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
     const runSdk = () => window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
@@ -120,6 +126,7 @@ export function ChatwootWidget() {
     return () => {
       window.removeEventListener("chatwoot:ready", onReady);
       window.removeEventListener("tinlance:auth-signed-out", onSignedOut);
+      window.removeEventListener("tinlance:auth-signed-in", onSignedIn);
     };
   }, [enabled]);
 
