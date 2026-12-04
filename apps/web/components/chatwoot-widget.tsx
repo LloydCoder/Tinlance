@@ -20,6 +20,7 @@ declare global {
     chatwootSDK?: {
       run: (options: { websiteToken: string; baseUrl: string }) => void;
     };
+    __tinlanceChatwootRunStarted?: boolean;
     $chatwoot?: {
       setUser: (
         identifier: string,
@@ -123,8 +124,11 @@ export function ChatwootWidget() {
     window.addEventListener("tinlance:auth-signed-in", onSignedIn);
 
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
-    const runSdk = () =>
-      window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
+    const runSdk = () => {
+      if (!window.chatwootSDK || window.__tinlanceChatwootRunStarted) return;
+      window.chatwootSDK.run({ websiteToken, baseUrl: origin });
+      window.__tinlanceChatwootRunStarted = true;
+    };
 
     if (!script) {
       script = document.createElement("script");
