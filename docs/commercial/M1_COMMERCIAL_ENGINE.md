@@ -43,7 +43,9 @@ Disqualified or otherwise ineligible opportunities cannot be booked. The transit
 
 - Invoice schema fields represent proposal linkage, customer email, payment access, paid timestamp and due timestamp.
 - Raw invoice creation supplies the required `updatedAt` timestamp.
-- Paystack checkout initialization is rate-limited, requires the invoice payment-access flag, and uses the server-side secret, an invoice-bound reference, an idempotency key and a strict trusted checkout host.
+- Paystack checkout initialization is rate-limited, requires the invoice payment-access flag and a bounded idempotency key, and uses the server-side secret, a new Paystack-compatible reference per attempt and a strict trusted checkout host.
+- Payment attempts persist their authorization URL and are unique by invoice/idempotency key; a partial unique index permits only one active attempt per invoice. A failed attempt can be retried with a new key and new provider reference.
+- The callback page polls the internal payment record. A browser redirect is never treated as proof of payment; only the signed webhook changes invoice/payment fulfillment state.
 - Webhooks verify the Paystack HMAC-SHA512 signature before parsing or processing.
 - Webhook events are idempotent; invoice amount/currency are compared with the provider payload before settlement.
 - Payment, invoice, entitlement, engagement and onboarding changes are transactional; outbox events handle downstream delivery.
