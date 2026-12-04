@@ -28,19 +28,35 @@ export async function POST(request: Request) {
       try { await tx.webhookEvent.create({ data: { provider: "paystack", eventId, eventType } }); }
       catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new Error("duplicate_webhook"); throw error; }
       if (!nextStatus || !reference) { await tx.auditEvent.create({ data: { action: `paystack.${eventType}`, resourceType: "webhook", resourceId: eventId, requestId, metadata: { reference, eventType } } }); return; }
-      const invoices = await tx.invoice.findMany({ where: { externalId: reference }, take: 2, select: { id: true, organizationId: true, status: true, amountMinor: true, currency: true } });
-      if (invoices.length !== 1) { await tx.auditEvent.create({ data: { action: `paystack.${eventType}.unmatched`, resourceType: "webhook", resourceId: eventId, requestId, metadata: { reference, eventType, matchCount: invoices.length } } }); return; }
-      const invoice = invoices[0];
+      const paymentMatches = await tx.$queryRaw<Array<{ id: string; invoiceId: string; organizationId: string; status: string; amountMinor: number; currency: string }>>`
+        SELECT "id","invoiceId","organizationId","status","amountMinor","currency"
+        FROM "Payment"
+        WHERE "provider"='paystack' AND "providerReference"=${reference}
+        LIMIT 2
+      `;
+      let paymentRecord = paymentMatches[0] ?? null;
+      let invoice = paymentRecord
+        ? await tx.invoice.findUnique({ where: { id: paymentRecord.invoiceId }, select: { id: true, organizationId: true, status: true, amountMinor: true, currency: true } })
+        : null;
+      if (!paymentRecord) {
+        const legacyInvoices = await tx.invoice.findMany({ where: { externalId: reference }, take: 2, select: { id: true, organizationId: true, status: true, amountMinor: true, currency: true } });
+        if (legacyInvoices.length === 1) invoice = legacyInvoices[0];
+        else { await tx.auditEvent.create({ data: { action: `paystack.${eventType}.unmatched`, resourceType: "webhook", resourceId: eventId, requestId, metadata: { reference, eventType, matchCount: legacyInvoices.length } } }); return; }
+      }
+      if (!invoice || (paymentRecord && paymentRecord.organizationId !== invoice.organizationId)) {
+        await tx.auditEvent.create({ data: { action: `paystack.${eventType}.unmatched`, resourceType: "webhook", resourceId: eventId, requestId, metadata: { reference, eventType, matchCount: 0 } } });
+        return;
+      }
       const customerRows = await tx.$queryRaw<Array<{ customerEmail: string | null }>>`SELECT "customerEmail" FROM "Invoice" WHERE "id" = ${invoice.id} LIMIT 1`;
       const customerEmail = customerRows[0]?.customerEmail ?? null;
-      if (typeof data.amount !== "number" || typeof data.currency !== "string" || data.amount !== invoice.amountMinor || data.currency.toUpperCase() !== invoice.currency.toUpperCase()) {
+      if (typeof data.amount !== "number" || typeof data.currency !== "string" || data.amount !== invoice.amountMinor || data.currency.toUpperCase() !== invoice.currency.toUpperCase() || (paymentRecord && (data.amount !== paymentRecord.amountMinor || data.currency.toUpperCase() !== paymentRecord.currency.toUpperCase()))) {
         await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: `paystack.${eventType}.amount_mismatch`, resourceType: "invoice", resourceId: invoice.id, requestId, metadata: { eventId, reference, eventType, expectedAmount: invoice.amountMinor, receivedAmount: data.amount, expectedCurrency: invoice.currency, receivedCurrency: data.currency } } });
         await tx.$executeRaw`INSERT INTO "ReconciliationException" ("id", "organizationId", "invoiceId", "type", "details") VALUES (${newId()}, ${invoice.organizationId}, ${invoice.id}, 'AMOUNT_OR_CURRENCY_MISMATCH', ${JSON.stringify({ eventId, reference, eventType, receivedAmount: data.amount, receivedCurrency: data.currency })}::jsonb)`;
         return;
       }
       if (!canTransition(invoice.status, nextStatus)) { await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: `paystack.${eventType}.invalid_transition`, resourceType: "invoice", resourceId: invoice.id, requestId, metadata: { eventId, reference, eventType, previousStatus: invoice.status, nextStatus } } }); return; }
       const providerTransactionId = data.id == null ? null : String(data.id);
-      const paymentRows = await tx.$queryRaw<Array<{ id: string; status: string }>>`SELECT "id", "status" FROM "Payment" WHERE "provider" = 'paystack' AND "providerReference" = ${reference} LIMIT 1`;
+      const paymentRows = paymentRecord ? [{ id: paymentRecord.id, status: paymentRecord.status }] : await tx.$queryRaw<Array<{ id: string; status: string }>>`SELECT "id", "status" FROM "Payment" WHERE "provider" = 'paystack' AND "providerReference" = ${reference} LIMIT 1`;
       if (invoice.status === "paid" && nextStatus === "paid" && paymentRows[0]?.status === "SUCCEEDED") { await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.success.replay", resourceType: "payment", resourceId: paymentRows[0].id, requestId, metadata: { eventId, reference } } }); return; }
       let paymentId = paymentRows[0]?.id ?? null;
       const paymentStatus = nextStatus === "paid" ? "SUCCEEDED" : nextStatus === "refunded" ? "REFUNDED" : "FAILED";
