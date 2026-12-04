@@ -228,6 +228,12 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("chatwoot_agent_bot_failed", { messageId, error });
       try {
+        const prefix = "api/v1/accounts/" + encodeURIComponent(accountId) + "/conversations/" + encodeURIComponent(String(event.conversation!.id));
+        await chatwootRequest(baseUrl, token, prefix, "PATCH", { status: "open" });
+      } catch (handoffError) {
+        console.error("chatwoot_agent_bot_handoff_failed", { messageId, handoffError });
+      }
+      try {
         await db.webhookEvent.update({
           where: { provider_eventId: eventKey },
           data: { eventType: "FAILED" },
