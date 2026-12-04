@@ -8,7 +8,14 @@ export async function ensureProjectWorkspaceState(projectId: string, organizatio
   const existing = await db.projectWorkspaceState.findUnique({ where: { projectId }, select: { id: true, organizationId: true } });
   if (existing && existing.organizationId !== organizationId) return null;
   const initial = project.status === "active" ? ProjectWorkspaceStatus.ACTIVE : ProjectWorkspaceStatus.DRAFT;
-  return db.projectWorkspaceState.upsert({ where: { projectId }, update: {}, create: { projectId, organizationId, status: initial, targetDate: project.dueAt } });
+  await db.$executeRaw`
+    INSERT INTO "ProjectWorkspaceState" ("id","projectId","organizationId","status","priority","targetDate","createdAt","updatedAt")
+    VALUES (${randomUUID()},${projectId},${organizationId},CAST(${initial} AS "ProjectWorkspaceStatus"),'normal',${project.dueAt},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+    ON CONFLICT ("projectId") DO NOTHING
+  `;
+  const state = await db.projectWorkspaceState.findUnique({ where: { projectId } });
+  if (!state || state.organizationId !== organizationId) return null;
+  return state;
 }
 
 export async function transitionProject(input: { projectId: string; organizationId: string; actorUserId: string; to: ProjectWorkspaceStatus; requestId: string }) {
