@@ -11,7 +11,7 @@ export type OnboardingStatus = "NOT_STARTED" | "INVITED" | "IN_PROGRESS" | "CUST
 export function hashSecret(value: string) { return createHash("sha256").update(value).digest("hex"); }
 export function newId() { return randomUUID(); }
 export function newCommercialToken() { const token = `${randomUUID().replaceAll("-", "")}${randomUUID().replaceAll("-", "")}`; return { token, hash: hashSecret(token) }; }
-export function newPaymentReference(invoiceId: string) { return `tl_${invoiceId}_${randomUUID().replaceAll("-", "").slice(0, 16)}`; }
+export function newPaymentReference(invoiceId: string) { return `tl-${invoiceId}-${randomUUID().replaceAll("-", "").slice(0, 16)}`; }
 
 export async function recordOutboxEvent(input: { eventKey: string; eventType: string; aggregateType: string; aggregateId: string; organizationId?: string | null; payload: Record<string, unknown>; tx?: Prisma.TransactionClient; }) {
   const client = input.tx ?? db;
