@@ -100,7 +100,7 @@ async function processAgentMessage(input: {
   }
 
   const answer = await answerSalesQuestion({ message: content, history: [] });
-  if (answer.confidence === "UNKNOWN" || answer.intent === "PRIVATE_DATA_REQUEST" || answer.intent === "UNSUPPORTED_REQUEST") {
+  if (answer.confidence === "UNKNOWN" || answer.intent === "PRIVATE_DATA_REQUEST") {
     await chatwootRequest(baseUrl, token, messagesPath, "POST", {
       content: "This question needs a Tinlance team member. I’m handing the conversation over now. Please avoid sharing credentials, secrets, or confidential customer data.",
       message_type: "outgoing",
