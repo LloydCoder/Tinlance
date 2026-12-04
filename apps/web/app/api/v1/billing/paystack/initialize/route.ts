@@ -12,10 +12,10 @@ import { canonicalAppUrl, isTrustedPaystackCheckoutUrl } from "@/lib/commercial/
 const MAX_BODY_BYTES = 4_096;
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
-  const limit = await enforcePublicRateLimit(`payment-initialize:${getClientIp(request)}`, "expensive");
-  if (!limit.allowed) return NextResponse.json({ error: "rate_limited", requestId }, { status: 429, headers: { "cache-control": "no-store", "retry-after": String(limit.retryAfter ?? 60), "x-request-id": requestId } });
-  try { validateProductionEnv({ billing: true }); } catch { return NextResponse.json({ error: "billing_not_configured", requestId }, { status: 503, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
   try {
+    const limit = await enforcePublicRateLimit(`payment-initialize:${getClientIp(request)}`, "expensive");
+    if (!limit.allowed) return NextResponse.json({ error: "rate_limited", requestId }, { status: 429, headers: { "cache-control": "no-store", "retry-after": String(limit.retryAfter ?? 60), "x-request-id": requestId } });
+    validateProductionEnv({ billing: true });
     const bodyText = await request.text();
     if (new TextEncoder().encode(bodyText).byteLength > MAX_BODY_BYTES) return NextResponse.json({ error: "payload_too_large", requestId }, { status: 413 });
     let tokenValue: unknown;
