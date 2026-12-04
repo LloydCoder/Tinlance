@@ -46,13 +46,22 @@ async function authorized(request: Request) {
     );
     if (!validSignature) return false;
     const nowSeconds = Math.floor(Date.now() / 1000);
+    const issuedAt = payload.iat;
+    const expiresAt = payload.exp;
+    const subject = payload.sub;
+    const expectedSubject = "repo:LloydCoder/Tinlance:ref:refs/heads/main";
+    const immutableSubject = "repo:LloydCoder@140634407/Tinlance@1335741005:ref:refs/heads/main";
     return payload.iss === "https://token.actions.githubusercontent.com" &&
       payload.aud === "tinlance-automation-worker" &&
       payload.repository === "LloydCoder/Tinlance" &&
+      String(payload.repository_id) === "1335741005" &&
+      (subject === expectedSubject || subject === immutableSubject) &&
       payload.ref === "refs/heads/main" &&
       payload.workflow_ref === "LloydCoder/Tinlance/.github/workflows/m4-automation-worker.yml@refs/heads/main" &&
       ["schedule", "workflow_dispatch"].includes(String(payload.event_name)) &&
-      typeof payload.exp === "number" && payload.exp > nowSeconds &&
+      typeof issuedAt === "number" && issuedAt <= nowSeconds + 30 && issuedAt >= nowSeconds - 600 &&
+      typeof expiresAt === "number" && expiresAt > nowSeconds && expiresAt - issuedAt <= 600 &&
+      typeof payload.jti === "string" && payload.jti.length >= 16 &&
       typeof payload.nbf === "number" && payload.nbf <= nowSeconds + 30;
   } catch {
     return false;
