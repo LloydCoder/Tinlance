@@ -8,14 +8,47 @@ export async function POST(request: Request, { params }: { params: Promise<{ run
   const principal = await requireWorkspacePermission("evidence:upload");
   if (!principal) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { runId } = await params;
-  const body = await request.json().catch(() => null);
-  if (!body || typeof body.evidenceId !== "string" || !body.evidenceId.trim()) {
-    return NextResponse.json({ error: "evidenceId is required" }, { status: 400 });
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > 4096) {
+    return NextResponse.json({ error: "Request body exceeds 4 KiB" }, { status: 413 });
   }
-  if ("verificationEvidenceId" in body || "verificationResult" in body || "verifierUserId" in body) {
-    return NextResponse.json({
-      error: "Independent verification must be recorded through the privileged M3 verification workflow",
-    }, { status: 400 });
+  const reader = request.body?.getReader();
+  if (!reader) return NextResponse.json({ error: "Request body is required" }, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let bodyBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bodyBytes += value.byteLength;
+    if (bodyBytes > 4096) {
+      await reader.cancel();
+      return NextResponse.json({ error: "Request body exceeds 4 KiB" }, { status: 413 });
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(bodyBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON" }, { status: 400 });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return NextResponse.json({ error: "Request body must be an object" }, { status: 400 });
+  }
+  const body = parsed as Record<string, unknown>;
+  if (
+    Object.keys(body).length !== 1 ||
+    typeof body.evidenceId !== "string" ||
+    !body.evidenceId.trim() ||
+    body.evidenceId.length > 255
+  ) {
+    return NextResponse.json({ error: "Only a valid evidenceId is accepted" }, { status: 400 });
   }
 
   const runRows = await db.$queryRaw<Array<{ project_id: string; assessment_id: string | null; status: string }>>(Prisma.sql`
