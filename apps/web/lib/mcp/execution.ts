@@ -23,7 +23,7 @@ export async function executeMcpTool(input: { principal: McpPrincipal; tool: Mcp
       if (!assessment) throw new Error("assessment_not_found");
       if (["COMPLETED", "REPORT_ISSUED"].includes(assessment.status)) throw new Error("assessment_already_completed");
       const domain = assessment.type.toLowerCase();
-      const run = await startAutomation({ organizationId: principal.organizationId, projectId: assessment.projectId, assessmentId: assessment.assessmentId, playbookSlug: "fde-technical-assessment", actorUserId: principal.ownerUserId, triggerType: "API", idempotencyKey: `m9-agent:${principal.agentId}:${idempotencyKey}`, requestId, input: { assessmentId, domain, source: "m9-agent-runtime" } });
+      const run = await startAutomation({ organizationId: principal.organizationId, projectId: assessment.projectId, assessmentId: assessment.assessmentId, playbookSlug: "fde-technical-assessment", actorUserId: principal.ownerUserId, triggerType: "MCP", idempotencyKey: `m9-agent:${principal.agentId}:${idempotencyKey}`, requestId, input: { assessmentId, domain, source: "mcp", agentId: principal.agentId } });
       return { workflowRunId: run.id, status: run.status, assessmentId };
     }
     default: throw new Error("m6_tool_dispatch_unavailable");
