@@ -18,6 +18,7 @@ type PaymentAttempt = {
   status: string;
   providerReference: string;
   authorizationUrl: string | null;
+  createdAt: Date;
 };
 
 function checkoutResponse(request: Request, authorizationUrl: string, reference: string, requestId: string, duplicate = false) {
@@ -76,20 +77,19 @@ export async function POST(request: Request) {
     if (!["NGN", "GHS", "KES", "ZAR", "USD"].includes(currency)) return attemptConflict(requestId, "currency_not_supported");
 
     const sameKey = await db.$queryRaw<PaymentAttempt[]>(Prisma.sql`
-      SELECT id,status,"providerReference","authorizationUrl"
+      SELECT id,status,"providerReference","authorizationUrl","createdAt"
       FROM "Payment"
       WHERE "invoiceId"=${invoice.id} AND provider='paystack' AND "idempotencyKey"=${idempotencyKey}
       LIMIT 1
     `);
     if (sameKey[0]) {
       if (sameKey[0].status === "PENDING" && sameKey[0].authorizationUrl) return checkoutResponse(request, sameKey[0].authorizationUrl, sameKey[0].providerReference, requestId, true);
-      if (sameKey[0].status === "CREATED") return attemptConflict(requestId, "payment_attempt_initializing");
       if (sameKey[0].status === "FAILED") return attemptConflict(requestId, "payment_attempt_failed");
-      return attemptConflict(requestId, "invoice_already_settled");
+      if (["SUCCEEDED", "REFUNDED"].includes(sameKey[0].status)) return attemptConflict(requestId, "invoice_already_settled");
     }
 
     const active = await db.$queryRaw<PaymentAttempt[]>(Prisma.sql`
-      SELECT id,status,"providerReference","authorizationUrl"
+      SELECT id,status,"providerReference","authorizationUrl","createdAt"
       FROM "Payment"
       WHERE "invoiceId"=${invoice.id} AND provider='paystack' AND status IN ('CREATED','PENDING')
       ORDER BY "createdAt" DESC
@@ -97,7 +97,14 @@ export async function POST(request: Request) {
     `);
     if (active[0]) {
       if (active[0].status === "PENDING" && active[0].authorizationUrl) return checkoutResponse(request, active[0].authorizationUrl, active[0].providerReference, requestId, true);
-      return attemptConflict(requestId, "payment_attempt_initializing");
+      if (active[0].status === "PENDING") return attemptConflict(requestId, "payment_attempt_unavailable");
+      const ageMs = Date.now() - active[0].createdAt.getTime();
+      if (ageMs < 120_000) return attemptConflict(requestId, "payment_attempt_initializing");
+      await db.$executeRaw`
+        UPDATE "Payment" SET status='FAILED',"failureReason"='initialization_timeout',"updatedAt"=NOW()
+        WHERE id=${active[0].id} AND status='CREATED'
+      `;
+      if (sameKey[0]?.id === active[0].id) return attemptConflict(requestId, "payment_attempt_failed");
     }
 
     const paymentId = newId();
