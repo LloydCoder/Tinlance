@@ -44,12 +44,12 @@ const blockedPatterns = [
   /passwords?/i,
   /private (data|information|repo|repository)/i,
   /secret(s)?/i,
-  /\\bAKIA[0-9A-Z]{16}\\b/i,
-  /\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/,
-  /\\bgithub_pat_[A-Za-z0-9_]{20,}\\b/,
-  /\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b/i,
-  /\\bsk_(?:live|test|proj)_[A-Za-z0-9_-]{16,}\\b/i,
-  /eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}/,
+  /\bAKIA[0-9A-Z]{16}\b/i,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/i,
+  /\bsk_(?:live|test|proj)_[A-Za-z0-9_-]{16,}\b/i,
+  /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
 ];
 
