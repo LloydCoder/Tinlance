@@ -124,7 +124,7 @@ export async function POST(request: Request) {
   const token = process.env.CHATWOOT_AGENT_BOT_TOKEN;
   const accountId = process.env.CHATWOOT_ACCOUNT_ID;
   const baseUrl = safeBaseUrl(process.env.CHATWOOT_BASE_URL);
-  if (!secret || !token || !accountId || !/^\d+$/.test(accountId) || !baseUrl) {
+  if (!secret || secret.length < 32 || !token || !accountId || !/^\d+$/.test(accountId) || !baseUrl) {
     return NextResponse.json({ error: "chatwoot_agent_not_configured" }, { status: 503 });
   }
 
