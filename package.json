@@ -23,7 +23,8 @@
       "tinypool": "2.1.2",
       "postcss": "8.5.18",
       "deepmerge-ts": "8.0.0",
-      "effect": "3.22.1"
+      "effect": "3.22.1",
+      "cross-spawn": "7.1.2"
     }
   }
 }
