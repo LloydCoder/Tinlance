@@ -107,13 +107,13 @@ async function createScheduledAssessment(schedule: ScheduleRow) {
         INSERT INTO "Assessment"
           (id,"organizationId","leadId",problem,workflow,"currentArchitecture",constraints,
            "desiredOutcome",urgency,stakeholders,"existingSystems","securityRequirements",
-           "businessImpact",status,"idempotencyKey")
+           "businessImpact",status,"idempotencyKey","updatedAt")
         VALUES
           (${assessmentId},${schedule.organization_id},${previous[0].lead_id},${previous[0].problem},
            ${previous[0].workflow},${previous[0].current_architecture},${previous[0].constraints},
            ${previous[0].desired_outcome},${previous[0].urgency},${previous[0].stakeholders},
            ${previous[0].existing_systems},${previous[0].security_requirements},
-           ${previous[0].business_impact},'submitted',${idempotencyKey})
+           ${previous[0].business_impact},'submitted',${idempotencyKey},CURRENT_TIMESTAMP)
       `);
     }
 
@@ -124,11 +124,11 @@ async function createScheduledAssessment(schedule: ScheduleRow) {
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO "WorkspaceAssessment"
           (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,
-           status,"resultStatus","assessorUserId",version)
+           status,"resultStatus","assessorUserId",version,"updatedAt")
         VALUES
           (${randomUUID()},${schedule.project_id},${schedule.organization_id},${assessmentId},
            ${previous[0].assessment_type},${previous[0].objective},${JSON.stringify(previous[0].scope)}::jsonb,
-           ${previous[0].methodology},'PLANNED','NOT_ASSESSED',${schedule.created_by_user_id},${previous[0].version})
+           ${previous[0].methodology},'PLANNED','NOT_ASSESSED',${schedule.created_by_user_id},${previous[0].version},CURRENT_TIMESTAMP)
       `);
     }
     return { assessmentId, scope: previous[0].scope };
