@@ -18,8 +18,8 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 3. Configure the widget appearance, greeting, welcome heading, and allowed website domain.
 4. Copy the Website Token and Chatwoot installation URL into the public Vercel environment variables below.
 5. Enable identity validation for authenticated customer conversations and store the inbox-specific identity token as a server-only secret. Do not require identity validation for all conversations on a public marketing inbox unless anonymous visitor support is intentionally disabled.
-6. Create an Agent Bot with the webhook URL `https://www.tinlance.com/api/webhooks/chatwoot/agent-bot`. Copy its webhook secret and access token into server-only environment variables.
-7. Assign the Agent Bot to the Website inbox. Verify that the bot starts conversations in pending status and that an open conversation is routed to a human.
+6. Create an Agent Bot with the outgoing URL `https://www.tinlance.com/api/webhooks/chatwoot/agent-bot`. As an account administrator, retrieve the Agent Bot access token and secret from its show response; reset the secret through the administrator action if it has been lost. Store both as server-only environment variables.
+7. Assign and activate the Agent Bot on the Website inbox. Verify that new bot-owned conversations are pending and that changing a conversation to open transfers it to human handling.
 8. Confirm the Chatwoot account ID and website inbox ID. Set the optional inbox ID allowlist when the bot is dedicated to one inbox.
 
 ## Environment variables
@@ -39,17 +39,17 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 
 ## Webhook security and behavior
 
-- The route verifies the HMAC-SHA256 signature over the exact raw request body prefixed by the timestamp and a dot.
+- The route verifies Chatwoot's Agent Bot HMAC-SHA256 signature over the exact raw request body prefixed by the timestamp and a dot. It also accepts Chatwoot's delivery ID for request correlation.
 - Timestamps outside a five-minute window are rejected.
 - Signature comparison is constant-time.
 - Payload size is capped at 32 KiB and parsed with a strict schema.
 - Only incoming, non-private contact messages in pending conversations and the configured account/inbox are eligible.
 - Duplicate message IDs are checked against the existing `WebhookEvent` unique key. The event is marked `PROCESSING`, `PROCESSED`, or `FAILED`.
-- Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and bounded timeouts.
+- Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and an 1.8-second timeout. The existing Sales Engineer model call is bounded to 1.5 seconds so the synchronous webhook stays within Chatwoot's default five-second delivery timeout.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
 - Private-data and prompt-extraction requests, plus recognizable pasted credential formats, are short-circuited by the Sales Engineer and are not forwarded to the configured model endpoint.
 - A human request or a private-data request moves the conversation to open for human handling. If AI processing or the outbound reply fails, the handler also attempts to open the conversation so a human can take over.
-- Processing failures are recorded as `FAILED` in the existing webhook event ledger. Failed handoff attempts are logged without recording message content. There is no autonomous replay worker in this integration.
+- Processing failures are recorded as `FAILED` in the existing webhook event ledger and return HTTP 500. Chatwoot's Agent Bot job retries HTTP 429/500 responses up to three attempts; after exhausted retries, Chatwoot opens the pending conversation and creates an activity message unless the account's keep-pending-on-bot-failure setting is enabled. Tinlance does not run a separate replay worker.
 
 ## Content Security Policy
 
@@ -69,7 +69,7 @@ The application CSP permits the configured Chatwoot origin for the widget script
 - [ ] AI answers are grounded in the existing approved public evidence.
 - [ ] Explicit human requests and private-data requests move conversations to open.
 - [ ] Duplicate webhook message IDs do not produce duplicate bot replies.
-- [ ] Failed AI/reply operations attempt human handoff and are marked `FAILED` for operator investigation.
+- [ ] Failed AI/reply operations return HTTP 500, are marked `FAILED`, and exercise Chatwoot's built-in retry/final handoff behavior.
 - [ ] No Chatwoot credentials or customer conversation contents are written to application logs.
 - [ ] CI, dependency audit, static security, build, and relevant tests pass.
 
