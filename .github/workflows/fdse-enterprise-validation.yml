@@ -202,9 +202,9 @@ jobs:
         run: |
           psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS public.enterprise_recovery_probe (id text primary key, value text not null);"
           psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.enterprise_recovery_probe VALUES ('phase-v','recovery-ok') ON CONFLICT (id) DO UPDATE SET value=EXCLUDED.value;"
-          pg_dump --dbname="$PSQL_DATABASE_URL" --format=custom --file=/tmp/tinlance-enterprise-with-probe.dump
+          docker run --rm --network host -v "$RUNNER_TEMP:/backup" postgres:16-alpine pg_dump --dbname="$PSQL_DATABASE_URL" --format=custom --file=/backup/tinlance-enterprise-with-probe.dump
           psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DROP TABLE public.enterprise_recovery_probe;"
-          pg_restore --dbname="$PSQL_DATABASE_URL" --clean --if-exists /tmp/tinlance-enterprise-with-probe.dump
+          docker run --rm --network host -v "$RUNNER_TEMP:/backup" postgres:16-alpine pg_restore --dbname="$PSQL_DATABASE_URL" --clean --if-exists /backup/tinlance-enterprise-with-probe.dump
           psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SELECT value FROM public.enterprise_recovery_probe WHERE id='phase-v'" | grep -Fx "recovery-ok"
       - name: 22 Observability validation
         run: |
