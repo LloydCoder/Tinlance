@@ -52,9 +52,28 @@ describe("M11 public AI Sales Engineer", () => {
       history: [],
     });
     expect(result.intent).toBe("PRICING");
+    expect(result.confidence).toBe("UNKNOWN");
     expect(result.answer).toMatch(
       /do not have a verified public price|will not invent/i,
     );
+  });
+
+
+  it("routes complex technical questions to a human when no model is configured", async () => {
+    vi.stubEnv("TINLANCE_SALES_MODEL_ENDPOINT", "");
+    vi.stubEnv("TINLANCE_SALES_MODEL_ALLOWED_HOSTS", "");
+
+    try {
+      const result = await answerSalesQuestion({
+        message: "Can you debug our production agent architecture and deployment failure?",
+        history: [],
+      });
+
+      expect(result.intent).toBe("TECHNICAL_PROBLEM");
+      expect(result.confidence).toBe("UNKNOWN");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("preserves the historical scope of ThreatFade evidence", async () => {
