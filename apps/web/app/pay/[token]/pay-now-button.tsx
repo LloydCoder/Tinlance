@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type PaymentResponse = { authorizationUrl?: string; error?: string };
 
@@ -13,13 +13,15 @@ const errorMessages: Record<string, string> = {
 };
 
 export default function PayNowButton({ token }: { token: string }) {
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
 
   async function startPayment() {
-    if (!idempotencyKey || loading) return;
+    if (loading) return;
+    const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
+    idempotencyKeyRef.current = idempotencyKey;
     setLoading(true);
     setError("");
     try {
@@ -35,7 +37,7 @@ export default function PayNowButton({ token }: { token: string }) {
       });
       const body = await response.json().catch(() => null) as PaymentResponse | null;
       if (!response.ok || !body?.authorizationUrl) {
-        if (["payment_attempt_failed", "payment_initialization_failed"].includes(body?.error ?? "")) setIdempotencyKey(crypto.randomUUID());
+        if (["payment_attempt_failed", "payment_initialization_failed"].includes(body?.error ?? "")) idempotencyKeyRef.current = null;
         throw new Error(body?.error ?? "payment_initialization_failed");
       }
       const checkout = new URL(body.authorizationUrl);
@@ -51,7 +53,7 @@ export default function PayNowButton({ token }: { token: string }) {
 
   return (
     <div className="mt-8">
-      <button className="w-full rounded-xl bg-black px-5 py-3 font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60" type="button" disabled={loading || !idempotencyKey} onClick={startPayment}>
+      <button className="w-full rounded-xl bg-black px-5 py-3 font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60" type="button" disabled={loading} onClick={startPayment}>
         {loading ? "Preparing secure checkout…" : "Continue to secure Paystack checkout"}
       </button>
       {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
