@@ -9,6 +9,35 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 32_768;
+
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(body);
+}
 const webhookSchema = z.object({
   event: z.string(),
   id: z.union([z.string(), z.number()]).optional(),
@@ -99,8 +128,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "chatwoot_agent_not_configured" }, { status: 503 });
   }
 
-  const rawBody = await request.text();
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+  }
+
+  let rawBody: string | null;
+  try {
+    rawBody = await readBoundedBody(request, MAX_BODY_BYTES);
+  } catch {
+    return NextResponse.json({ error: "invalid_body_encoding" }, { status: 400 });
+  }
+  if (rawBody === null) {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 
