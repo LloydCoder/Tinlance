@@ -44,7 +44,7 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 - Timestamps outside a five-minute window are rejected.
 - Signature comparison is constant-time.
 - Payload size is capped at 32 KiB and parsed with a strict schema.
-- Only incoming, non-private contact messages in pending conversations and the configured account/inbox are eligible.
+- Only incoming, non-private Contact/Lead messages in pending conversations and the configured account/inbox are eligible. The handler supports Chatwoot's actual Contact webhook shape, where `contact_type` is present and `type` may be absent.
 - Duplicate message IDs are checked against the existing `WebhookEvent` unique key. The event is marked `PROCESSING`, `PROCESSED`, or `FAILED`.
 - Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and an 1.8-second timeout. The existing Sales Engineer model call is bounded to 1.5 seconds so the synchronous webhook stays within Chatwoot's default five-second delivery timeout.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
