@@ -61,7 +61,7 @@ describe("MCP assessment execution delegation", () => {
       assessmentId: "assessment-a",
       playbookSlug: "fde-technical-assessment",
       actorUserId: "user-a",
-      triggerType: "API",
+      triggerType: "MCP",
       idempotencyKey: "m9-agent:agent-a:mcp-idempotency-123",
       requestId: "request-a",
     }));
