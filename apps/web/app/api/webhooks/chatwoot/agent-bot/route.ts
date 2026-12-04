@@ -119,8 +119,9 @@ async function processAgentMessage(input: {
   accountId: string;
   baseUrl: URL;
   token: string;
+  humanAgentId?: string;
 }) {
-  const { content, conversationId, accountId, baseUrl, token } = input;
+  const { content, conversationId, accountId, baseUrl, token, humanAgentId } = input;
   const prefix =
     "api/v1/accounts/" +
     encodeURIComponent(accountId) +
@@ -129,7 +130,10 @@ async function processAgentMessage(input: {
   const messagesPath = prefix + "/messages";
 
   const handoff = async () =>
-    chatwootRequest(baseUrl, token, prefix, "PATCH", { status: "open" });
+    chatwootRequest(baseUrl, token, prefix, "PATCH", {
+      status: "open",
+      ...(humanAgentId ? { assignee_id: Number(humanAgentId) } : {}),
+    });
 
   if (requestsHumanHandoff(content)) {
     await handoff();
@@ -171,6 +175,7 @@ export async function POST(request: Request) {
   const secret = process.env.CHATWOOT_AGENT_BOT_SECRET;
   const token = process.env.CHATWOOT_AGENT_BOT_TOKEN;
   const accountId = process.env.CHATWOOT_ACCOUNT_ID;
+  const humanAgentId = process.env.CHATWOOT_HUMAN_AGENT_ID?.trim();
   const baseUrl = safeBaseUrl(process.env.CHATWOOT_BASE_URL);
 
   if (
@@ -356,6 +361,7 @@ export async function POST(request: Request) {
       accountId,
       baseUrl,
       token,
+      humanAgentId,
     });
   } catch (error) {
     console.error("chatwoot_agent_bot_failed", {
