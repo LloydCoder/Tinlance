@@ -185,6 +185,14 @@ export async function startAutomation(input: {
       }
       return duplicate[0];
     }
+    const active = await db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id FROM "automation_workflow_runs"
+      WHERE "organization_id"=${input.organizationId}
+        AND "project_id"=${input.projectId}
+        AND status IN ('PENDING','RUNNING','RETRYING','WAITING','WAITING_FOR_APPROVAL','PAUSED')
+      LIMIT 1
+    `);
+    if (active[0]) throw new Error("workflow_already_active_for_project");
     throw error;
   }
   return (await db.$queryRaw<RunRow[]>(Prisma.sql`SELECT * FROM "automation_workflow_runs" WHERE id=${runId}`))[0];
