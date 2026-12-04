@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertIndependentApprover,
   classifyFailure,
   exponentialBackoff,
   isIndependentlyVerifiedRemediation,
@@ -117,5 +118,10 @@ describe("automation contracts", () => {
     expect(scheduledNextRunAt(7200, from).toISOString()).toBe("2026-12-04T12:00:00.000Z");
     expect(() => scheduledNextRunAt(3599, from)).toThrow(/at least 3600 seconds/);
     expect(() => scheduledNextRunAt(3600.5, from)).toThrow(/at least 3600 seconds/);
+  });
+
+  it("rejects approval by the workflow requester", () => {
+    expect(() => assertIndependentApprover("requester-1", "requester-1")).toThrow("approval_self_approval_forbidden");
+    expect(() => assertIndependentApprover("requester-1", "reviewer-2")).not.toThrow();
   });
 });
