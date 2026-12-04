@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const requestId = getRequestId(request);
   const headers = { "cache-control": "no-store", "x-request-id": requestId };
   try {
-    const limit = await enforcePublicRateLimit(`payment-status:${getClientIp(request)}`, "cheap");
+    const limit = await enforcePublicRateLimit(`payment-status:${getClientIp(request)}`, "read");
     if (!limit.allowed) return NextResponse.json({ error: "rate_limited", requestId }, { status: 429, headers: { ...headers, "retry-after": String(limit.retryAfter ?? 30) } });
     const reference = new URL(request.url).searchParams.get("reference");
     if (!reference || reference.length > 128 || !/^[A-Za-z0-9._=-]+$/.test(reference)) return NextResponse.json({ error: "invalid_reference", requestId }, { status: 400, headers });
