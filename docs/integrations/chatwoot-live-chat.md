@@ -47,7 +47,7 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 - Duplicate message IDs are checked against the existing `WebhookEvent` unique key. The event is marked `PROCESSING`, `PROCESSED`, or `FAILED`.
 - Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and bounded timeouts.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
-- Private-data and prompt-extraction requests are short-circuited by the Sales Engineer and are not forwarded to the configured model endpoint.
+- Private-data and prompt-extraction requests, plus recognizable pasted credential formats, are short-circuited by the Sales Engineer and are not forwarded to the configured model endpoint.
 - A human request or a private-data request moves the conversation to open for human handling. If AI processing or the outbound reply fails, the handler also attempts to open the conversation so a human can take over.
 - Processing failures are recorded as `FAILED` in the existing webhook event ledger. Failed handoff attempts are logged without recording message content. There is no autonomous replay worker in this integration.
 
