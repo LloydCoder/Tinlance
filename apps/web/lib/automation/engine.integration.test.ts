@@ -87,8 +87,8 @@ describe("M4 durable workflow persistence", () => {
       VALUES (${assessmentId},${orgA},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`},CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version)
-      VALUES (${randomUUID()},${projectA},${orgA},${assessmentId},'FDE','Synthetic objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0')
+      INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version,"updatedAt")
+      VALUES (${randomUUID()},${projectA},${orgA},${assessmentId},'FDE','Synthetic objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0',CURRENT_TIMESTAMP)
     `);
 
     const first = await startAutomation({
@@ -178,8 +178,8 @@ describe("M4 durable workflow persistence", () => {
       VALUES (${assessmentId},${organizationId},${leadId},'Synthetic assessment problem','Synthetic assessment outcome',${`m4-assessment-${assessmentId}`},CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version)
-      VALUES (${randomUUID()},${projectId},${organizationId},${assessmentId},'FDE','Synthetic objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0')
+      INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version,"updatedAt")
+      VALUES (${randomUUID()},${projectId},${organizationId},${assessmentId},'FDE','Synthetic objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0',CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(
       Prisma.sql`
