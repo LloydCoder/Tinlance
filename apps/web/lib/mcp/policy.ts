@@ -33,7 +33,7 @@ export function parameterHash(args: Record<string, unknown>) {
 
 export async function authorizeMcpTool(input: { principal: McpPrincipal; tool: McpToolDefinition; args: Record<string, unknown>; requestId: string }) {
   const { principal, tool, args, requestId } = input;
-  const agentRows = await db.$queryRaw<Array<{ status: string; allowedTools: unknown; scopes: unknown; environment: string; organizationId: string; ownerUserId: string; clientId: string; runtimeEnabled: boolean }>>(Prisma.sql`SELECT "status","allowedTools","scopes","environment","organizationId","ownerUserId","clientId","runtimeEnabled" FROM "McpAgent" WHERE "id"=${principal.agentId} AND "organizationId"=${principal.organizationId} LIMIT 1`);
+  const agentRows = await db.$queryRaw<Array<{ status: string; allowedTools: unknown; scopes: unknown; environment: string; organizationId: string; ownerUserId: string; clientId: string; runtimeEnabled: boolean; revokedAt: Date | null; expiresAt: Date | null }>>(Prisma.sql`SELECT "status","allowedTools","scopes","environment","organizationId","ownerUserId","clientId","runtimeEnabled","revokedAt","expiresAt" FROM "McpAgent" WHERE "id"=${principal.agentId} AND "organizationId"=${principal.organizationId} LIMIT 1`);
   const agent = agentRows[0];
   const allowedTools = Array.isArray(agent?.allowedTools) ? agent.allowedTools.filter((value): value is string => typeof value === "string") : [];
   const grantedScopes = Array.isArray(agent?.scopes) ? agent.scopes.filter((value): value is string => typeof value === "string") : [];
@@ -42,7 +42,7 @@ export async function authorizeMcpTool(input: { principal: McpPrincipal; tool: M
   const toolAllowed = allowedTools.includes(tool.toolId);
   const environmentAllowed = tool.allowedEnvironments.includes(principal.environment);
   let decision: McpDecision = "ALLOW"; let reason = "authorized"; const workspace = null;
-  if (!agent || agent.status !== "ACTIVE" || agent.organizationId !== principal.organizationId || agent.ownerUserId !== principal.ownerUserId || agent.clientId !== principal.clientId) { decision = "DENY"; reason = "agent_identity_invalid"; }
+  if (!agent || agent.status !== "ACTIVE" || agent.revokedAt || !agent.expiresAt || agent.expiresAt <= new Date() || agent.organizationId !== principal.organizationId || agent.ownerUserId !== principal.ownerUserId || agent.clientId !== principal.clientId) { decision = "DENY"; reason = "agent_identity_invalid"; }
   else if (!toolAllowed) { decision = "DENY"; reason = "tool_not_granted"; }
   else if (!scopeAllowed) { decision = "DENY"; reason = "scope_denied"; }
   else if (!environmentAllowed) { decision = "DENY"; reason = "environment_denied"; }
