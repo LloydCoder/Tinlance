@@ -150,7 +150,7 @@ The application uses optional development configuration but validates a stricter
 | CHATWOOT_IDENTITY_VALIDATION_TOKEN | Server-only HMAC key for authenticated widget identities | Optional; minimum 32 characters |
 | CHATWOOT_BASE_URL | Server-only Chatwoot API origin | Required only for Agent Bot replies |
 | CHATWOOT_ACCOUNT_ID | Chatwoot account ID | Required only for Agent Bot replies |
-| CHATWOOT_INBOX_ID | Restricts the Agent Bot to one inbox | Optional |
+| CHATWOOT_INBOX_ID | Required Agent Bot inbox allowlist | Required for Agent Bot replies |
 | CHATWOOT_HUMAN_AGENT_ID | Assigns escalated conversations to a human agent | Optional |
 | CHATWOOT_AGENT_BOT_TOKEN | Server-only Agent Bot API token | Required only for Agent Bot replies |
 | CHATWOOT_AGENT_BOT_SECRET | Server-only Agent Bot webhook signing secret | Required only for Agent Bot replies |
