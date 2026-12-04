@@ -26,3 +26,30 @@ export function nextLocalHalfHour(from: Date, timezone: string) {
   }
   throw new RangeError("unable_to_align_booking_slot");
 }
+
+export type BookingRequestIdentity = {
+  organizationName: string;
+  contactName: string;
+  email: string;
+  startsAt: Date;
+  timezone: string;
+  notes?: string | null;
+};
+
+export type ExistingBookingIdentity = {
+  organizationName: string;
+  contactName: string;
+  email: string;
+  startsAt: Date;
+  timezone: string;
+  notes: string | null;
+};
+
+export function isSameBookingRequest(existing: ExistingBookingIdentity, incoming: BookingRequestIdentity) {
+  return existing.organizationName.trim() === incoming.organizationName.trim() &&
+    existing.contactName.trim() === incoming.contactName.trim() &&
+    existing.email.trim().toLowerCase() === incoming.email.trim().toLowerCase() &&
+    existing.startsAt.getTime() === incoming.startsAt.getTime() &&
+    existing.timezone === incoming.timezone &&
+    (existing.notes ?? null) === (incoming.notes ?? null);
+}

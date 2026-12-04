@@ -16,4 +16,11 @@ describe("opportunity workflow", () => {
     expect(canTransition(OpportunityStage.NEW, OpportunityStage.ACCEPTED)).toBe(false);
     expect(() => assertTransition(OpportunityStage.NEW, OpportunityStage.ACCEPTED)).toThrow(/Invalid opportunity transition/);
   });
+
+  it("requires qualification and booking-pending before a booking can mark an opportunity booked", () => {
+    expect(canTransition(OpportunityStage.DISQUALIFIED, OpportunityStage.BOOKING_PENDING)).toBe(false);
+    expect(canTransition(OpportunityStage.QUALIFIED, OpportunityStage.BOOKED)).toBe(false);
+    expect(canTransition(OpportunityStage.QUALIFIED, OpportunityStage.BOOKING_PENDING)).toBe(true);
+    expect(canTransition(OpportunityStage.BOOKING_PENDING, OpportunityStage.BOOKED)).toBe(true);
+  });
 });

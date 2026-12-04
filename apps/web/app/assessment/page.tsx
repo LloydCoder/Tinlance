@@ -27,7 +27,8 @@ export default function AssessmentPage() {
   const [selectedSlot, setSelectedSlot] = useState("");
   const [bookingStatus, setBookingStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [bookingMessage, setBookingMessage] = useState("");
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const submissionAttemptedRef = useRef(false);
   const [timezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   const firstErrorRef = useRef<string | null>(null);
   const bookingIdempotencyRef = useRef<{ slot: string; key: string } | null>(null);
@@ -58,6 +59,10 @@ export default function AssessmentPage() {
   }, [result, timezone]);
 
   function setField(name: string, value: string | boolean) {
+    if (submissionAttemptedRef.current) {
+      setIdempotencyKey(crypto.randomUUID());
+      submissionAttemptedRef.current = false;
+    }
     setForm((current) => ({ ...current, [name]: value }));
     setErrors((current) => { const next = { ...current }; delete next[name]; return next; });
     setServerError("");
@@ -105,6 +110,7 @@ export default function AssessmentPage() {
     const next = validateCurrentStep();
     if (Object.keys(next).length) { setErrors(next); focusFirstError(next); return; }
     setStatus("submitting"); setServerError("");
+    submissionAttemptedRef.current = true;
     const payload = { ...form, source: "website", consent: form.consent === true };
     try {
       const response = await fetch("/api/v1/commercial/assessments", { method: "POST", headers: { "content-type": "application/json", "idempotency-key": idempotencyKey }, body: JSON.stringify(payload) });

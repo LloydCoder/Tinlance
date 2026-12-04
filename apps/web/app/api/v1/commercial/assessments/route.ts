@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (new TextEncoder().encode(bodyText).byteLength > MAX_BODY_BYTES) return response({ error: "payload_too_large", requestId }, 413, requestId);
     let raw: unknown;
     try { raw = JSON.parse(bodyText); } catch { return response({ error: "invalid_json", requestId }, 400, requestId); }
-    if (typeof raw === "object" && raw !== null && "websiteTrap" in raw && typeof (raw as Record<string, unknown>).websiteTrap === "string" && (raw as Record<string, unknown>).websiteTrap) return response({ status: "accepted", requestId }, 202, requestId);
+    if (typeof raw === "object" && raw !== null && "websiteTrap" in raw && typeof (raw as Record<string, unknown>).websiteTrap === "string" && (raw as Record<string, unknown>).websiteTrap) return response({ status: "accepted", requestId, qualification: { status: "REVIEW", message: "Your assessment has been received and is being reviewed." } }, 202, requestId);
     const parsed = parseAssessmentInput(raw);
     if (!parsed.success) {
       const fields: Record<string, string> = {};
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       },
     }, 202, requestId, { "x-ratelimit-remaining": String(limit.remaining) });
   } catch (error) {
+    if (error instanceof Error && error.message === "idempotency_key_reused") return response({ error: "idempotency_key_reused", requestId }, 409, requestId);
     console.error("assessment_submission_failed", { requestId, errorClass: error instanceof Error ? error.constructor.name : "unknown" });
     return response({ error: "service_unavailable", requestId }, 503, requestId);
   }

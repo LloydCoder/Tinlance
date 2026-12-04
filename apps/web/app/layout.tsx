@@ -46,7 +46,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const nonce = (await headers()).get("x-nonce");
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce");
+  const pathname = requestHeaders.get("x-pathname") ?? "";
+  const sensitiveSurface = canonicalPathFromPathname(pathname) === null || pathname.startsWith("/payment/callback");
   return (
     <html lang="en">
       <body>
@@ -55,7 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
-        <ChatwootWidget />
+        {!sensitiveSurface && <ChatwootWidget />}
       </body>
     </html>
   );

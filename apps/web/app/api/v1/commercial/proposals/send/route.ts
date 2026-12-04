@@ -13,7 +13,9 @@ export async function POST(request: Request) {
   const actor = await requirePrivileged();
   if (!actor) return NextResponse.json({ error: "forbidden", requestId }, { status: 403, headers: { "cache-control": "no-store", "x-request-id": requestId } });
   try {
-    const parsed = proposalSendSchema.safeParse(await request.json());
+    const raw = await request.json().catch(() => undefined);
+    if (raw === undefined) return NextResponse.json({ error: "invalid_json", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } });
+    const parsed = proposalSendSchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "invalid_request", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     const proposal = await db.proposal.findUnique({ where: { id: parsed.data.proposalId }, include: { lead: true } });
     if (!proposal) return NextResponse.json({ error: "proposal_not_found", requestId }, { status: 404, headers: { "cache-control": "no-store", "x-request-id": requestId } });

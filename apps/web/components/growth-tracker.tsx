@@ -4,6 +4,12 @@ import { useEffect } from "react";
 
 const ANON_KEY = "tinlance_anonymous_id";
 
+export function shouldTrackGrowthPath(pathname: string) {
+  return !["/admin", "/portal", "/pay/", "/proposal/", "/client-onboarding/"].some((prefix) =>
+    prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 function getAnonymousId() {
   try {
     const existing = window.localStorage.getItem(ANON_KEY);
@@ -16,6 +22,7 @@ function getAnonymousId() {
 
 export function trackGrowthEvent(eventName: string, properties?: Record<string, unknown>) {
   if (typeof window === "undefined") return;
+  if (!shouldTrackGrowthPath(window.location.pathname)) return;
   const params = new URLSearchParams(window.location.search);
   const campaign: Record<string, string> = {};
   for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"]) {
@@ -38,7 +45,7 @@ export function trackGrowthEvent(eventName: string, properties?: Record<string, 
 export function GrowthTracker() {
   useEffect(() => {
     const path = window.location.pathname;
-    if (path.startsWith("/admin") || path.startsWith("/portal")) return;
+    if (!shouldTrackGrowthPath(path)) return;
     trackGrowthEvent("page_view");
   }, []);
   return null;

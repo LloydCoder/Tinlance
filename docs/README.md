@@ -26,6 +26,7 @@ Historical audit and certificate files should remain dated and should not be rew
 - [API v1](api/README.md)
 - [Enterprise CI gates](ENTERPRISE-CI-GATES.md)
 - [Security release gate](SECURITY-RELEASE-GATE.md)
+- [M1 Commercial Engine](commercial/M1_COMMERCIAL_ENGINE.md)
 - [Customer workspace](customer-workspace/M3_CUSTOMER_WORKSPACE.md)
 - [Automation](automation/M4_FDE_AUTOMATION.md)
 - [M11 AI Sales Engineer](m11-ai-sales-engineer.md)

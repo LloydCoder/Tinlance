@@ -8,14 +8,18 @@ import { getRequestId } from "@/lib/security/request-id";
 import { getClientIp } from "@/lib/security/client-ip";
 import { enforcePublicRateLimit } from "@/lib/security/rate-limit";
 
-const inputSchema = z.object({ token: z.string().min(32).max(128), name: z.string().trim().min(2).max(120), password: z.string().min(8).max(128) });
+const inputSchema = z.object({ token: z.string().min(32).max(128), name: z.string().trim().min(2).max(120), password: z.string().min(8).max(128) }).strict();
 
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
   const limit = await enforcePublicRateLimit(`client-onboarding:${getClientIp(request)}`);
   if (!limit.allowed) return NextResponse.json({ error: "rate_limited", requestId }, { status: 429, headers: { "cache-control": "no-store", "retry-after": String(limit.retryAfter ?? 60), "x-request-id": requestId } });
   try {
-    const parsed = inputSchema.safeParse(await request.json());
+    const bodyText = await request.text();
+    if (new TextEncoder().encode(bodyText).byteLength > 4096) return NextResponse.json({ error: "payload_too_large", requestId }, { status: 413, headers: { "cache-control": "no-store", "x-request-id": requestId } });
+    let raw: unknown;
+    try { raw = JSON.parse(bodyText); } catch { return NextResponse.json({ error: "invalid_json", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
+    const parsed = inputSchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "invalid_request", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     const invite = await db.clientAccessInvite.findUnique({ where: { tokenHash: hashProposalToken(parsed.data.token) }, include: { client: { select: { organizationId: true } } } });
     if (!invite) return NextResponse.json({ error: "invite_not_found", requestId }, { status: 404, headers: { "cache-control": "no-store", "x-request-id": requestId } });
