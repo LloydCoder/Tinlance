@@ -46,7 +46,7 @@ async function chatwootRequest(url: URL, token: string, path: string, method: "P
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) throw new Error(\`Chatwoot API returned \${response.status}\`);
+  if (!response.ok) throw new Error("Chatwoot API returned " + response.status);
 }
 
 async function processAgentMessage(input: {
@@ -57,10 +57,11 @@ async function processAgentMessage(input: {
   token: string;
 }) {
   const { content, conversationId, accountId, baseUrl, token } = input;
-  const prefix = \`api/v1/accounts/\${encodeURIComponent(accountId)}/conversations/\${encodeURIComponent(conversationId)}\`;
+  const prefix = "api/v1/accounts/" + encodeURIComponent(accountId) + "/conversations/" + encodeURIComponent(conversationId);
+  const messagesPath = prefix + "/messages";
 
   if (requestsHumanHandoff(content)) {
-    await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
+    await chatwootRequest(baseUrl, token, messagesPath, "POST", {
       content: "I’ll bring a Tinlance team member into this conversation. Please avoid sharing passwords, API keys, or confidential customer data.",
       message_type: "outgoing",
       private: false,
@@ -71,7 +72,7 @@ async function processAgentMessage(input: {
 
   const answer = await answerSalesQuestion({ message: content, history: [] });
   if (answer.confidence === "UNKNOWN" || answer.intent === "PRIVATE_DATA_REQUEST" || answer.intent === "UNSUPPORTED_REQUEST") {
-    await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
+    await chatwootRequest(baseUrl, token, messagesPath, "POST", {
       content: "This question needs a Tinlance team member. I’m handing the conversation over now. Please avoid sharing credentials, secrets, or confidential customer data.",
       message_type: "outgoing",
       private: false,
@@ -81,8 +82,8 @@ async function processAgentMessage(input: {
   }
 
   const sourceList = answer.citations.slice(0, 3).map((citation) => citation.title).join("; ");
-  const contentWithSources = sourceList ? \`\${answer.answer}\\n\\nPublic sources: \${sourceList}\` : answer.answer;
-  await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
+  const contentWithSources = sourceList ? answer.answer + "\n\nPublic sources: " + sourceList : answer.answer;
+  await chatwootRequest(baseUrl, token, messagesPath, "POST", {
     content: contentWithSources.slice(0, 6_000),
     message_type: "outgoing",
     private: false,
