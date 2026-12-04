@@ -33,8 +33,8 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 | `CHATWOOT_ACCOUNT_ID` | Server only | Numeric Chatwoot account ID |
 | `CHATWOOT_INBOX_ID` | Server only, optional | Restricts Agent Bot processing to one inbox |
 | `CHATWOOT_HUMAN_AGENT_ID` | Server only, optional | Assigns explicit human handoffs to this Chatwoot agent ID; otherwise the conversation is opened in the shared inbox |
-| `CHATWOOT_AGENT_BOT_TOKEN` | Server only | Agent Bot API access token |
-| `CHATWOOT_AGENT_BOT_SECRET` | Server only | Agent Bot webhook signing secret |
+| `CHATWOOT_AGENT_BOT_TOKEN` | Server only | Agent Bot API access token from the administrator-only Agent Bot response |
+| `CHATWOOT_AGENT_BOT_SECRET` | Server only | Agent Bot webhook signing secret from the administrator-only Agent Bot response; minimum 32 characters |
 
 Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. Do not commit any of these values.
 
