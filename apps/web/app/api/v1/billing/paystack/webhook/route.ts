@@ -34,7 +34,7 @@ export async function POST(request: Request) {
         WHERE "provider"='paystack' AND "providerReference"=${reference}
         LIMIT 2
       `;
-      let paymentRecord = paymentMatches[0] ?? null;
+      const paymentRecord = paymentMatches[0] ?? null;
       let invoice = paymentRecord
         ? await tx.invoice.findUnique({ where: { id: paymentRecord.invoiceId }, select: { id: true, organizationId: true, status: true, amountMinor: true, currency: true } })
         : null;
