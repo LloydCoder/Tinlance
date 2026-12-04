@@ -28,7 +28,7 @@ function safeBaseUrl(value: string | undefined): URL | null {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;
     return url;
   } catch {
     return null;
@@ -46,22 +46,21 @@ async function chatwootRequest(url: URL, token: string, path: string, method: "P
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) throw new Error(`Chatwoot API returned ${response.status}`);
+  if (!response.ok) throw new Error(\`Chatwoot API returned \${response.status}\`);
 }
 
 async function processAgentMessage(input: {
-  messageId: string;
   content: string;
   conversationId: string;
   accountId: string;
   baseUrl: URL;
   token: string;
 }) {
-  const { messageId, content, conversationId, accountId, baseUrl, token } = input;
-  const prefix = `api/v1/accounts/${encodeURIComponent(accountId)}/conversations/${encodeURIComponent(conversationId)}`;
+  const { content, conversationId, accountId, baseUrl, token } = input;
+  const prefix = \`api/v1/accounts/\${encodeURIComponent(accountId)}/conversations/\${encodeURIComponent(conversationId)}\`;
 
   if (requestsHumanHandoff(content)) {
-    await chatwootRequest(baseUrl, token, `${prefix}/messages`, "POST", {
+    await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
       content: "I’ll bring a Tinlance team member into this conversation. Please avoid sharing passwords, API keys, or confidential customer data.",
       message_type: "outgoing",
       private: false,
@@ -72,7 +71,7 @@ async function processAgentMessage(input: {
 
   const answer = await answerSalesQuestion({ message: content, history: [] });
   if (answer.confidence === "UNKNOWN" || answer.intent === "PRIVATE_DATA_REQUEST" || answer.intent === "UNSUPPORTED_REQUEST") {
-    await chatwootRequest(baseUrl, token, `${prefix}/messages`, "POST", {
+    await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
       content: "This question needs a Tinlance team member. I’m handing the conversation over now. Please avoid sharing credentials, secrets, or confidential customer data.",
       message_type: "outgoing",
       private: false,
@@ -82,16 +81,11 @@ async function processAgentMessage(input: {
   }
 
   const sourceList = answer.citations.slice(0, 3).map((citation) => citation.title).join("; ");
-  const contentWithSources = sourceList ? `${answer.answer}\n\nPublic sources: ${sourceList}` : answer.answer;
-  await chatwootRequest(baseUrl, token, `${prefix}/messages`, "POST", {
+  const contentWithSources = sourceList ? \`\${answer.answer}\\n\\nPublic sources: \${sourceList}\` : answer.answer;
+  await chatwootRequest(baseUrl, token, \`\${prefix}/messages\`, "POST", {
     content: contentWithSources.slice(0, 6_000),
     message_type: "outgoing",
     private: false,
-  });
-
-  // Keep a durable idempotency record only after a successful Chatwoot response.
-  await db.webhookEvent.create({
-    data: { provider: "chatwoot-agent-bot", eventId: messageId, eventType: "message_created" },
   });
 }
 
@@ -100,7 +94,7 @@ export async function POST(request: Request) {
   const token = process.env.CHATWOOT_AGENT_BOT_TOKEN;
   const accountId = process.env.CHATWOOT_ACCOUNT_ID;
   const baseUrl = safeBaseUrl(process.env.CHATWOOT_BASE_URL);
-  if (!secret || !token || !accountId || !baseUrl) {
+  if (!secret || !token || !accountId || !/^\\d+$/.test(accountId) || !baseUrl) {
     return NextResponse.json({ error: "chatwoot_agent_not_configured" }, { status: 503 });
   }
 
@@ -147,36 +141,58 @@ export async function POST(request: Request) {
   }
 
   const messageId = String(event.id);
+  const eventKey = { provider: "chatwoot-agent-bot", eventId: messageId };
   try {
-    await db.webhookEvent.findUniqueOrThrow({
-      where: { provider_eventId: { provider: "chatwoot-agent-bot", eventId: messageId } },
-    });
-    return NextResponse.json({ accepted: true, duplicate: true }, { status: 200 });
-  } catch (error) {
-    if (!(error instanceof Error) || !("code" in error) || error.code !== "P2025") {
-      // A lookup failure other than not-found must not authorize processing.
-      if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
-        // Continue: no idempotency record exists yet.
-      } else {
-        return NextResponse.json({ error: "idempotency_check_failed" }, { status: 503 });
-      }
+    const existing = await db.webhookEvent.findUnique({ where: { provider_eventId: eventKey } });
+    if (existing && existing.eventType !== "FAILED") {
+      return NextResponse.json({ accepted: true, duplicate: true }, { status: 200 });
     }
+    if (existing) {
+      const retry = await db.webhookEvent.updateMany({
+        where: { ...eventKey, eventType: "FAILED" },
+        data: { eventType: "PROCESSING", receivedAt: new Date() },
+      });
+      if (retry.count !== 1) {
+        return NextResponse.json({ accepted: true, duplicate: true }, { status: 200 });
+      }
+    } else {
+      await db.webhookEvent.create({
+        data: { ...eventKey, eventType: "PROCESSING" },
+      });
+    }
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ accepted: true, duplicate: true }, { status: 200 });
+    }
+    console.error("chatwoot_agent_bot_idempotency_failed", { messageId, error });
+    return NextResponse.json({ error: "idempotency_check_failed" }, { status: 503 });
   }
 
   after(async () => {
     try {
       await processAgentMessage({
-        messageId,
         content: event.content!.trim(),
         conversationId: String(event.conversation!.id),
         accountId,
         baseUrl,
         token,
       });
+      await db.webhookEvent.update({
+        where: { provider_eventId: eventKey },
+        data: { eventType: "PROCESSED" },
+      });
     } catch (error) {
       console.error("chatwoot_agent_bot_failed", { messageId, error });
+      try {
+        await db.webhookEvent.update({
+          where: { provider_eventId: eventKey },
+          data: { eventType: "FAILED" },
+        });
+      } catch (recordError) {
+        console.error("chatwoot_agent_bot_failure_record_failed", { messageId, recordError });
+      }
     }
   });
 
-  return NextResponse.json({ accepted: true }, { status: 202, headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ accepted: true }, { status: 200, headers: { "cache-control": "no-store" } });
 }
