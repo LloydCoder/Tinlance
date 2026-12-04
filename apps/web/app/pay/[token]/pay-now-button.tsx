@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type PaymentResponse = { authorizationUrl?: string; error?: string };
 
@@ -13,13 +13,10 @@ const errorMessages: Record<string, string> = {
 };
 
 export default function PayNowButton({ token }: { token: string }) {
-  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    setIdempotencyKey(crypto.randomUUID());
-  }, []);
 
   async function startPayment() {
     if (!idempotencyKey || loading) return;
