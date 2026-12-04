@@ -48,10 +48,12 @@ export function verifyChatwootWebhookSignature(input: {
   );
 }
 
-export function isChatwootContactSender(sender: {
-  type?: string;
-  contact_type?: string;
-} | undefined): boolean {
+export function isChatwootContactSender(
+  sender:
+    | { type?: string; contact_type?: string | null }
+    | null
+    | undefined,
+): boolean {
   return (
     sender?.type === "contact" ||
     (sender?.type === undefined && typeof sender?.contact_type === "string")
