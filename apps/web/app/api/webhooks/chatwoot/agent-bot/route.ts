@@ -189,6 +189,7 @@ export async function POST(request: Request) {
   const secret = process.env.CHATWOOT_AGENT_BOT_SECRET;
   const token = process.env.CHATWOOT_AGENT_BOT_TOKEN;
   const accountId = process.env.CHATWOOT_ACCOUNT_ID;
+  const inboxId = process.env.CHATWOOT_INBOX_ID;
   const humanAgentId = process.env.CHATWOOT_HUMAN_AGENT_ID?.trim();
   const baseUrl = safeBaseUrl(process.env.CHATWOOT_BASE_URL);
 
@@ -198,6 +199,8 @@ export async function POST(request: Request) {
     !token ||
     !accountId ||
     !/^\d+$/.test(accountId) ||
+    !inboxId ||
+    !/^\d+$/.test(inboxId) ||
     (humanAgentId && !/^\d+$/.test(humanAgentId)) ||
     !baseUrl
   ) {
@@ -274,11 +277,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "account_mismatch" }, { status: 403 });
   }
 
-  const configuredInboxId = process.env.CHATWOOT_INBOX_ID;
-  if (
-    configuredInboxId &&
-    String(event.inbox?.id ?? "") !== configuredInboxId
-  ) {
+  if (String(event.inbox?.id ?? "") !== inboxId) {
     return NextResponse.json(
       { accepted: true, ignored: true },
       { status: 200 },
