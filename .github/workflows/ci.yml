@@ -193,7 +193,7 @@ jobs:
       - name: Verify container package-manager pin
         run: |
           expected="$(node -p "require('./package.json').packageManager")"
-          configured="pnpm@$(sed -n 's/.*corepack prepare pnpm@\\([^ ]*\\) --activate.*/\\1/p' apps/web/Dockerfile)"
+          configured="$(node -e "const fs=require('node:fs');const source=fs.readFileSync('apps/web/Dockerfile','utf8');const match=source.match(/corepack prepare (pnpm@\\S+) --activate/);if(!match)process.exit(1);process.stdout.write(match[1])")"
           test "$expected" = "$configured"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
       - name: Build web image
