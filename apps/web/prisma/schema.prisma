@@ -640,7 +640,7 @@ model Invoice {
   amountMinor           Int
   description           String
   status                String       @default("draft")
-  externalId            String?
+  externalId            String?      @unique(map: "Invoice_externalId_unique")
   paymentAccessRequired Boolean      @default(false)
   paidAt                DateTime?
   dueAt                 DateTime?
