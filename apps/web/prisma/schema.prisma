@@ -488,6 +488,7 @@ model Proposal {
   opportunity     Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   versions        ProposalVersion[]
   engagement      Engagement?
+  invoice         Invoice?
   @@index([organizationId, status])
   @@index([leadId, createdAt])
   @@index([opportunityId, createdAt])
@@ -630,20 +631,28 @@ model Message {
 }
 
 model Invoice {
-  id             String       @id @default(cuid())
-  organizationId String
-  engagementId   String?
-  currency       String
-  amountMinor    Int
-  description    String
-  status         String       @default("draft")
-  externalId     String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  engagement     Engagement?  @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  id                    String       @id @default(cuid())
+  organizationId        String
+  engagementId          String?
+  proposalId            String?      @unique(map: "Invoice_proposalId_unique")
+  customerEmail         String?
+  currency              String
+  amountMinor           Int
+  description           String
+  status                String       @default("draft")
+  externalId            String?
+  paymentAccessRequired Boolean      @default(false)
+  paidAt                DateTime?
+  dueAt                 DateTime?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  engagement            Engagement?  @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  proposal              Proposal?    @relation(fields: [proposalId], references: [id], onDelete: SetNull)
   @@index([organizationId, status])
   @@index([engagementId, status])
+  @@index([proposalId, status], map: "Invoice_proposalId_status_idx")
+  @@index([customerEmail], map: "Invoice_customerEmail_idx")
 }
 
 model WebhookEvent {
