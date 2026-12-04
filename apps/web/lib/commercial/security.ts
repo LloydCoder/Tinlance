@@ -8,3 +8,7 @@ export function createProposalToken() {
 export function hashProposalToken(token: string) {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
+
+export function isProposalRecipient(expectedEmail: string, suppliedEmail: string) {
+  return expectedEmail.trim().toLowerCase() === suppliedEmail.trim().toLowerCase();
+}
