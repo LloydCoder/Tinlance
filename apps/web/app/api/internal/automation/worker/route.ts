@@ -1,4 +1,4 @@
-import { createPublicKey, randomUUID, verify, type JsonWebKeyInput } from "node:crypto";
+import { createPublicKey, randomUUID, timingSafeEqual, verify, type JsonWebKeyInput } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -19,12 +19,18 @@ type ScheduleRow = {
   active_run_id: string | null;
 };
 
+function constantTimeEqual(left: string, right: string) {
+  const leftBytes = Buffer.from(left, "utf8");
+  const rightBytes = Buffer.from(right, "utf8");
+  return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
+}
+
 async function authorized(request: Request) {
   const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
   if (!provided) return false;
 
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && provided === cronSecret) return true;
+  if (cronSecret && constantTimeEqual(provided, cronSecret)) return true;
 
   try {
     const [encodedHeader, encodedPayload, encodedSignature] = provided.split(".");
