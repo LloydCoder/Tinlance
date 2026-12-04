@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { formatPaymentReference } from "@/lib/commercial/payment-reference";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { canEntitlementTransition, deterministicProvisioningKey } from "@/lib/platform/state";
