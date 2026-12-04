@@ -48,14 +48,19 @@ export async function POST(request: Request) {
         const existingSlot = await tx.booking.findFirst({ where: { startsAt, status: { in: ["requested", "confirmed"] } }, select: { id: true, opportunityId: true } });
         if (existingSlot) throw new Error("booking_slot_unavailable");
         const created = await tx.booking.create({ data: { organizationName: parsed.data.organizationName, contactName: parsed.data.contactName, email: parsed.data.email, startsAt, timezone: parsed.data.timezone, notes: parsed.data.notes, source: "website", idempotencyKey, leadId, assessmentId, opportunityId }, select: { id: true } });
-        const transition = await tx.opportunity.updateMany({
-          where: { id: opportunityId, stage: opportunity.stage },
-          data: { stage: OpportunityStage.BOOKED, lastActivityAt: new Date(), nextAction: "Complete technical assessment", nextActionAt: new Date(startsAt.getTime() + 24 * 60 * 60 * 1000) },
-        });
-        if (transition.count !== 1) throw new Error("booking_opportunity_transition_race");
         if (opportunity.stage !== OpportunityStage.BOOKING_PENDING) {
+          const pending = await tx.opportunity.updateMany({
+            where: { id: opportunityId, stage: opportunity.stage },
+            data: { stage: OpportunityStage.BOOKING_PENDING },
+          });
+          if (pending.count !== 1) throw new Error("booking_opportunity_transition_race");
           await tx.auditEvent.create({ data: { action: "opportunity.transitioned", resourceType: "opportunity", resourceId: opportunityId, requestId, metadata: { from: opportunity.stage, to: OpportunityStage.BOOKING_PENDING, source: "booking" } } });
         }
+        const booked = await tx.opportunity.updateMany({
+          where: { id: opportunityId, stage: OpportunityStage.BOOKING_PENDING },
+          data: { stage: OpportunityStage.BOOKED, lastActivityAt: new Date(), nextAction: "Complete technical assessment", nextActionAt: new Date(startsAt.getTime() + 24 * 60 * 60 * 1000) },
+        });
+        if (booked.count !== 1) throw new Error("booking_opportunity_transition_race");
         await tx.auditEvent.create({ data: { action: "opportunity.transitioned", resourceType: "opportunity", resourceId: opportunityId, requestId, metadata: { from: OpportunityStage.BOOKING_PENDING, to: OpportunityStage.BOOKED, source: "booking" } } });
         await tx.auditEvent.create({ data: { action: "booking.created", resourceType: "booking", resourceId: created.id, requestId, metadata: { source: "website", timezone: parsed.data.timezone } } });
         return { id: created.id, duplicate: false, opportunityId };
