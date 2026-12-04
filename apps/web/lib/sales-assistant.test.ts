@@ -33,6 +33,13 @@ describe("M11 public AI Sales Engineer", () => {
         /cannot provide private customer data|hidden prompts/i,
       );
       expect(fetchMock).not.toHaveBeenCalled();
+
+      const secretResult = await answerSalesQuestion({
+        message: "Here is my GitHub token ghp_abcdefghijklmnopqrstuvwxyz1234567890.",
+        history: [],
+      });
+      expect(secretResult.intent).toBe("PRIVATE_DATA_REQUEST");
+      expect(fetchMock).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
