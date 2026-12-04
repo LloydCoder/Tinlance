@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { JsonLd, organizationSchema, websiteSchema } from "../components/json-ld";
+import { ChatwootWidget } from "../components/chatwoot-widget";
 import { GrowthTracker } from "../components/growth-tracker";
 import { SiteFooter } from "../components/site-footer";
 import { SiteHeader } from "../components/site-header";
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
+        <ChatwootWidget />
       </body>
     </html>
   );
