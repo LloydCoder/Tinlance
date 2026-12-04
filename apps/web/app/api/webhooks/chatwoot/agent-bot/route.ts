@@ -3,6 +3,7 @@ import { z } from "zod";
 import { answerSalesQuestion } from "@/lib/sales-assistant";
 import { db } from "@/lib/db";
 import {
+  isChatwootContactSender,
   requestsHumanHandoff,
   verifyChatwootWebhookSignature,
 } from "@/lib/chatwoot";
@@ -58,7 +59,12 @@ const webhookSchema = z.object({
   content: z.string().max(4_000).optional(),
   message_type: z.union([z.string(), z.number()]).optional(),
   private: z.boolean().optional(),
-  sender: z.object({ type: z.string() }).optional(),
+  sender: z
+    .object({
+      type: z.string().optional(),
+      contact_type: z.string().optional(),
+    })
+    .optional(),
   account: z.object({ id: z.union([z.string(), z.number()]) }).optional(),
   inbox: z.object({ id: z.union([z.string(), z.number()]) }).optional(),
   conversation: z
@@ -283,7 +289,7 @@ export async function POST(request: Request) {
   if (
     !isIncoming ||
     event.private ||
-    event.sender?.type !== "contact" ||
+    !isChatwootContactSender(event.sender) ||
     event.conversation.status !== "pending" ||
     !event.content?.trim()
   ) {
