@@ -14,6 +14,7 @@ describe("Chatwoot security helpers", () => {
     expect(isChatwootContactSender({ type: "contact" })).toBe(true);
     expect(isChatwootContactSender({ type: "user" })).toBe(false);
     expect(isChatwootContactSender({ contact_type: null })).toBe(false);
+    expect(isChatwootContactSender({ contact_type: "agent" })).toBe(false);
     expect(isChatwootContactSender(null)).toBe(false);
     expect(isChatwootContactSender(undefined)).toBe(false);
   });
