@@ -5,7 +5,7 @@ import { generateAssessmentReport } from "@/lib/workspace/report";
 import { authorizeWorkflowStep } from "@/lib/security-gateway/workflow";
 import { ensureProjectWorkspaceState } from "@/lib/workspace/service";
 import { assertProjectTransition, assertReportTransition } from "@/lib/workspace/workflow";
-import { assertIndependentApprover, isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, scheduledNextRunAt, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
+import { assertIndependentApprover, canonicalWorkflowRequest, isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, scheduledNextRunAt, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
 
 export type AutomationStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED" | "EXPIRED";
 export type StepStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -13,7 +13,7 @@ export type StepType = "SYSTEM" | "FDE" | "APPROVAL" | "CUSTOMER_INPUT";
 
 type DefinitionStep = { key: string; type: StepType; domain?: string; capabilityId?: string; capabilityVersion?: string; policy?: string; retry?: { maxAttempts?: number; backoffSeconds?: number }; timeoutSeconds?: number };
 type Definition = { maxDurationSeconds: number; maxSteps: number; steps: DefinitionStep[]; policies: { dryRun: boolean; externalWritesRequireApproval: boolean; customerDataUntrusted: boolean } };
-type RunRow = { id: string; organization_id: string; project_id: string; assessment_id: string | null; playbook_id: string; playbook_version_id: string; status: AutomationStatus; trigger_type: string; initiating_actor_user_id: string | null; request_id: string; current_step: number; state: Record<string, unknown>; result: Record<string, unknown> | null; error_code: string | null; error_message: string | null; started_at: Date | null };
+type RunRow = { id: string; organization_id: string; project_id: string; assessment_id: string | null; playbook_id: string; playbook_version_id: string; status: AutomationStatus; trigger_type: string; initiating_actor_user_id: string | null; request_id: string; request_fingerprint: string | null; current_step: number; state: Record<string, unknown>; result: Record<string, unknown> | null; error_code: string | null; error_message: string | null; started_at: Date | null };
 type StepRow = { id: string; workflow_run_id: string; step_key: string; ordinal: number; step_type: StepType; status: StepStatus; input: Record<string, unknown>; output: Record<string, unknown> | null; capability_id: string | null; capability_version: string | null; required_approval: boolean; authorization_decision: string | null };
 
 const FDE_API_URL = process.env.FDE_API_URL ?? process.env.NEXT_PUBLIC_FDE_API_URL ?? "";
@@ -51,12 +51,18 @@ export async function startAutomation(input: {
     throw new Error("scheduled_runs_require_pinned_playbook_version");
   }
 
+  const requestFingerprint = createHash("sha256").update(canonicalWorkflowRequest(input)).digest("hex");
   const existing = await db.$queryRaw<RunRow[]>(Prisma.sql`
     SELECT * FROM "automation_workflow_runs"
     WHERE "organization_id"=${input.organizationId} AND "idempotency_key"=${input.idempotencyKey}
     LIMIT 1
   `);
-  if (existing[0]) return existing[0];
+  if (existing[0]) {
+    if (existing[0].request_fingerprint && existing[0].request_fingerprint !== requestFingerprint) {
+      throw new Error("idempotency_key_reused");
+    }
+    return existing[0];
+  }
 
   const versions = input.playbookVersionId
     ? await db.$queryRaw<Array<{ playbook_id: string; playbook_version_id: string; definition: Definition; version: string; checksum: string }>>(Prisma.sql`
@@ -130,11 +136,11 @@ export async function startAutomation(input: {
     await db.$transaction(async tx => {
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO "automation_workflow_runs"
-          ("id","organization_id","project_id","assessment_id","playbook_id","playbook_version_id","status","trigger_type","initiating_actor_user_id","request_id","idempotency_key","state","started_at")
+          ("id","organization_id","project_id","assessment_id","playbook_id","playbook_version_id","status","trigger_type","initiating_actor_user_id","request_id","idempotency_key","request_fingerprint","state","started_at")
         VALUES
           (${runId},${input.organizationId},${input.projectId},${input.assessmentId ?? null},${version.playbook_id},
            ${version.playbook_version_id},'RUNNING',${input.triggerType},${input.actorUserId},${input.requestId},
-           ${input.idempotencyKey},${json(input.input)}::jsonb,${now()})
+           ${input.idempotencyKey},${requestFingerprint},${json(input.input)}::jsonb,${now()})
       `);
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
@@ -173,7 +179,12 @@ export async function startAutomation(input: {
       WHERE "organization_id"=${input.organizationId} AND "idempotency_key"=${input.idempotencyKey}
       LIMIT 1
     `);
-    if (duplicate[0]) return duplicate[0];
+    if (duplicate[0]) {
+      if (duplicate[0].request_fingerprint && duplicate[0].request_fingerprint !== requestFingerprint) {
+        throw new Error("idempotency_key_reused");
+      }
+      return duplicate[0];
+    }
     throw error;
   }
   return (await db.$queryRaw<RunRow[]>(Prisma.sql`SELECT * FROM "automation_workflow_runs" WHERE id=${runId}`))[0];
