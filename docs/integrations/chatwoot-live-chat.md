@@ -4,7 +4,7 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 
 ## Architecture
 
-- Next.js presents a first-party click-to-load launcher. The official Chatwoot widget loads only after the visitor activates it and only when the public widget URL and website token are configured. Activation is remembered for the current browser tab session.
+- Next.js presents a first-party click-to-load launcher. The official Chatwoot widget loads only after the visitor activates it and only when the public widget URL and website token are configured. Activation remains active while the current application page is loaded; a full reload asks the visitor to activate chat again.
 - Anonymous website visitors use Chatwoot's normal visitor identity flow. The visitor must activate the launcher before any Chatwoot third-party script or storage is loaded.
 - Authenticated Tinlance users are identified only through the server-side `/api/chatwoot/identity` endpoint. The endpoint signs the Better Auth user ID with the Chatwoot website-inbox identity-validation token. That token is never exposed to the browser.
 - An optional Chatwoot Agent Bot sends signed webhook events to `/api/webhooks/chatwoot/agent-bot`.
@@ -61,7 +61,7 @@ The application CSP permits the configured Chatwoot origin for the widget script
 - [ ] Chatwoot widget loads on the canonical website.
 - [ ] Widget launcher is absent when public configuration is missing.
 - [ ] Chatwoot script is not loaded before the visitor activates the launcher.
-- [ ] Chatwoot activation is remembered only for the current tab session.
+- [ ] Chatwoot script remains unloaded until activation; a full page reload requires fresh activation.
 - [ ] Anonymous visitor can start a conversation.
 - [ ] Authenticated identity endpoint returns no-store data and a valid HMAC.
 - [ ] Unauthenticated identity requests return 401.
