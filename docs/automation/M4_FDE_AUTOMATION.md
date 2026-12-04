@@ -45,7 +45,7 @@ Customer-controlled evidence is treated as untrusted content and is never interp
 
 ## Idempotency
 
-External workflow starts require `Idempotency-Key`. Database uniqueness on `(organization_id, idempotency_key)` prevents duplicate runs. FDE execution uses a deterministic run/step idempotency key. Findings, reports and remediation records use workflow-derived idempotency keys. Evidence requests use a deterministic workflow-derived ID and are created before the worker waits.
+External workflow starts require a bounded `Idempotency-Key`. Database uniqueness on `(organization_id, idempotency_key)` prevents duplicate runs, and a SHA-256 request fingerprint rejects reuse of the same key with a different project, assessment, playbook, trigger or input payload. A partial unique index permits at most one active workflow per organization/project. FDE execution uses a deterministic run/step idempotency key. Findings, reports and remediation records use workflow-derived idempotency keys. Evidence requests use a deterministic workflow-derived ID and are created before the worker waits.
 
 ## Failure handling
 
