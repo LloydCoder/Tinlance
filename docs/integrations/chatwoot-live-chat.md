@@ -4,8 +4,8 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 
 ## Architecture
 
-- Next.js loads the official Chatwoot website widget only when the public widget URL and website token are configured.
-- Anonymous website visitors use Chatwoot's normal visitor identity flow.
+- Next.js presents a first-party click-to-load launcher. The official Chatwoot widget loads only after the visitor activates it and only when the public widget URL and website token are configured. Activation is remembered for the current browser tab session.
+- Anonymous website visitors use Chatwoot's normal visitor identity flow. The visitor must activate the launcher before any Chatwoot third-party script or storage is loaded.
 - Authenticated Tinlance users are identified only through the server-side `/api/chatwoot/identity` endpoint. The endpoint signs the Better Auth user ID with the Chatwoot website-inbox identity-validation token. That token is never exposed to the browser.
 - An optional Chatwoot Agent Bot sends signed webhook events to `/api/webhooks/chatwoot/agent-bot`.
 - The Agent Bot calls the existing public-evidence Sales Engineer service. It does not access customer workspaces, private documents, CRM records, or organization data.
@@ -57,7 +57,9 @@ The application CSP permits the configured Chatwoot origin for the widget script
 
 - [ ] Website inbox exists and has at least one active human agent.
 - [ ] Chatwoot widget loads on the canonical website.
-- [ ] Widget is absent when public configuration is missing.
+- [ ] Widget launcher is absent when public configuration is missing.
+- [ ] Chatwoot script is not loaded before the visitor activates the launcher.
+- [ ] Chatwoot activation is remembered only for the current tab session.
 - [ ] Anonymous visitor can start a conversation.
 - [ ] Authenticated identity endpoint returns no-store data and a valid HMAC.
 - [ ] Unauthenticated identity requests return 401.
@@ -70,4 +72,4 @@ The application CSP permits the configured Chatwoot origin for the widget script
 
 ## Operational note
 
-The widget and identity endpoint are deployable without Agent Bot credentials. AI-first replies and human handoff require the Chatwoot Agent Bot to be created and assigned in the Chatwoot dashboard, and the server-only Agent Bot credentials to be configured in Vercel. A code deployment alone does not create a Chatwoot inbox, agents, bot, or secrets.
+The click-to-load launcher, widget, and identity endpoint are deployable without Agent Bot credentials. AI-first replies and human handoff require the Chatwoot Agent Bot to be created and assigned in the Chatwoot dashboard, and the server-only Agent Bot credentials to be configured in Vercel. A code deployment alone does not create a Chatwoot inbox, agents, bot, or secrets.
