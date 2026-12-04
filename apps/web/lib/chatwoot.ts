@@ -56,7 +56,8 @@ export function isChatwootContactSender(
 ): boolean {
   return (
     sender?.type === "contact" ||
-    (sender?.type === undefined && typeof sender?.contact_type === "string")
+    (sender?.type === undefined &&
+      (sender?.contact_type === "contact" || sender?.contact_type === "lead"))
   );
 }
 
