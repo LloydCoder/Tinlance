@@ -37,7 +37,7 @@ The initial global playbook is **FDE Technical Assessment v1.1.0**. Version 1.0.
 
 ## Human control and verification boundary
 
-Report publication is explicitly gated. Approval decisions are single-use, tenant-scoped, bound to the current approval step, recorded with actor and timestamp, and audited.
+Report publication is explicitly gated. Approval decisions are single-use, tenant-scoped, bound to the current approval step, recorded with actor and timestamp, and audited. The workflow requester cannot approve their own checkpoint; rejection closes the run and pauses any associated schedule.
 
 Customer-controlled evidence is treated as untrusted content and is never interpreted as workflow instructions. The workflow input endpoint accepts only a tenant/project/assessment-validated evidence ID. It rejects verification evidence, verification results, verifier identity, report IDs, and arbitrary workflow-state fields.
 
