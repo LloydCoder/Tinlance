@@ -61,7 +61,7 @@ function redirectLegacyHost(request: NextRequest) {
 function nextResponseWithCanonical(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const chatwootOrigin = getChatwootOrigin();
-  const chatwootWebSocket = chatwootOrigin ? chatwootOrigin.replace(/^https:/, "wss:") : null;
+  const chatwootWebSocket = chatwootOrigin?.replace(/^https:/, "wss:");
   const cspHeader = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
