@@ -71,6 +71,7 @@ export async function POST(request: Request) {
         await tx.$executeRaw`INSERT INTO "ReconciliationException" ("id","organizationId","invoiceId","type","details") VALUES (${newId()},${invoice.organizationId},${invoice.id},${exceptionType},${JSON.stringify({ eventId, reference, paymentId: duplicatePaymentId, providerTransactionId, invoiceStatus: invoice.status })}::jsonb)`;
         await tx.$executeRaw`UPDATE "Payment" SET status='FAILED',"failureReason"='superseded_by_terminal_invoice',"updatedAt"=NOW() WHERE "invoiceId"=${invoice.id} AND provider='paystack' AND status IN ('CREATED','PENDING') AND id <> ${duplicatePaymentId}`;
         await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.success.reconciliation_required", resourceType: "payment", resourceId: duplicatePaymentId, requestId, metadata: { eventId, reference, invoiceStatus: invoice.status, exceptionType } } });
+        await recordOutboxEvent({ eventKey: `payment.reconciliation.required:${duplicatePaymentId}:${eventId}`, eventType: "payment.reconciliation.required", aggregateType: "payment", aggregateId: duplicatePaymentId, organizationId: invoice.organizationId, payload: { paymentId: duplicatePaymentId, invoiceId: invoice.id, reference, exceptionType, eventId }, tx });
         return;
       }
       if (["paid", "refunded"].includes(invoice.status) && nextStatus === "failed") {
