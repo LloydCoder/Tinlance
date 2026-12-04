@@ -16,7 +16,7 @@ describe("M11 public AI Sales Engineer", () => {
     expect(result.assessmentUrl).toBe("https://tinlance.com/assessment");
   });
 
-  it("refuses private-data and prompt extraction requests without forwarding them to a model", async () => {
+  it("does not forward private-data requests to the model", async () => {
     vi.stubEnv("TINLANCE_SALES_MODEL_ENDPOINT", "https://model.example.com");
     vi.stubEnv("TINLANCE_SALES_MODEL_ALLOWED_HOSTS", "model.example.com");
     const fetchMock = vi.fn();
@@ -57,7 +57,9 @@ describe("M11 public AI Sales Engineer", () => {
     });
     expect(result.intent).toBe("THREATFADE");
     expect(result.answer).toContain("14.76");
-    expect(result.answer).toMatch(/does not treat them as a universal production/i);
+    expect(result.answer).toMatch(
+      /does not treat them as a universal production/i,
+    );
     expect(result.citations[0]?.status).toBe("HISTORICAL_VERIFIED");
   });
 
