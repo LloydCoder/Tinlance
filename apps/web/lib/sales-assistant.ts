@@ -44,6 +44,13 @@ const blockedPatterns = [
   /passwords?/i,
   /private (data|information|repo|repository)/i,
   /secret(s)?/i,
+  /\bAKIA[0-9A-Z]{16}\b/i,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/i,
+  /\bsk_(?:live|test|proj)_[A-Za-z0-9_-]{16,}\b/i,
+  /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
 ];
 
 function classify(message: string): SalesIntent {
@@ -127,7 +134,12 @@ function safeFallback(message: string, intent: SalesIntent, evidence: PublicEvid
   return "Tinlance focuses publicly on AI Engineering, Forward-Deployed Engineering, AI Security, and Enterprise Automation. I can help you reason about an architecture, identify the likely engineering path, or determine whether a technical assessment is appropriate.";
 }
 
-async function modelAnswer(message: string, history: Array<{ role: "user" | "assistant"; content: string }>, evidence: PublicEvidence[]): Promise<string | null> {
+async function modelAnswer(
+  message: string,
+  history: Array<{ role: "user" | "assistant"; content: string }>,
+  evidence: PublicEvidence[],
+  timeoutMs = 15_000,
+): Promise<string | null> {
   const endpoint = process.env.TINLANCE_SALES_MODEL_ENDPOINT?.trim();
   if (!endpoint) return null;
   let url: URL;
@@ -137,8 +149,11 @@ async function modelAnswer(message: string, history: Array<{ role: "user" | "ass
   } catch {
     return null;
   }
-  const allowedHosts = (process.env.TINLANCE_SALES_MODEL_ALLOWED_HOSTS ?? "").split(",").map((value) => value.trim()).filter(Boolean);
-  if (!allowedHosts.includes(url.hostname)) return null;
+  const allowedHosts = (process.env.TINLANCE_SALES_MODEL_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  if (!allowedHosts.includes(url.hostname.toLowerCase())) return null;
   const model = process.env.TINLANCE_SALES_MODEL ?? "tinlance-sales-engineer";
   const sourceContext = evidence.map((item) => `SOURCE: ${item.title}\nURL: ${item.url}\nSTATUS: ${item.status}\nUPDATED: ${item.updatedAt}\nEVIDENCE: ${item.excerpt}`).join("\n\n");
   const system = [
@@ -158,12 +173,13 @@ async function modelAnswer(message: string, history: Array<{ role: "user" | "ass
   try {
     const response = await fetch(url, {
       method: "POST",
+      redirect: "error",
       headers: {
         "content-type": "application/json",
         ...(process.env.TINLANCE_SALES_MODEL_TOKEN ? { authorization: `Bearer ${process.env.TINLANCE_SALES_MODEL_TOKEN}` } : {}),
       },
       body: JSON.stringify({ model, messages, temperature: 0.1, max_tokens: 700 }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return null;
     const body = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
@@ -176,15 +192,33 @@ async function modelAnswer(message: string, history: Array<{ role: "user" | "ass
   }
 }
 
-export async function answerSalesQuestion(input: z.input<typeof salesAssistantInput>) {
+export async function answerSalesQuestion(
+  input: z.input<typeof salesAssistantInput>,
+  options: { modelTimeoutMs?: number } = {},
+) {
   const parsed = salesAssistantInput.parse(input);
   const intent = classify(parsed.message);
   const evidence = evidenceFor(parsed.message);
-  const answer = (await modelAnswer(parsed.message, parsed.history, evidence)) ?? safeFallback(parsed.message, intent, evidence);
+  const modelResponse =
+    intent === "PRIVATE_DATA_REQUEST"
+      ? null
+      : await modelAnswer(
+          parsed.message,
+          parsed.history,
+          evidence,
+          options.modelTimeoutMs,
+        );
+  const answer =
+    modelResponse ?? safeFallback(parsed.message, intent, evidence);
+  const needsHumanReview =
+    intent === "PRIVATE_DATA_REQUEST" ||
+    intent === "PRICING" ||
+    (intent === "TECHNICAL_PROBLEM" && modelResponse === null) ||
+    intent === "UNSUPPORTED_REQUEST";
   return {
     answer,
     intent,
-    confidence: evidence.length ? "SUPPORTED" as const : "UNKNOWN" as const,
+    confidence: needsHumanReview ? "UNKNOWN" as const : "SUPPORTED" as const,
     citations: evidence.map(({ title, url, excerpt, updatedAt, status }) => ({ title, url, excerpt, updatedAt, status })),
     nextStep: intent === "PRIVATE_DATA_REQUEST" ? "Describe the problem without secrets or private/customer data" : "Book a technical assessment",
     assessmentUrl: `${SITE_URL}/assessment`,

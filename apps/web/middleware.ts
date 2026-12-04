@@ -32,6 +32,28 @@ function shouldSetCanonical(pathname: string) {
   );
 }
 
+function getChatwootOrigin() {
+  try {
+    const configured = process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
+    const websiteToken = process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN?.trim();
+    if (!configured || !websiteToken) return null;
+    const url = new URL(configured);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== "/"
+    ) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 function redirectLegacyHost(request: NextRequest) {
   const hostname = request.nextUrl.hostname.toLowerCase();
 
@@ -48,14 +70,16 @@ function redirectLegacyHost(request: NextRequest) {
 
 function nextResponseWithCanonical(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const chatwootOrigin = getChatwootOrigin();
+  const chatwootWebSocket = chatwootOrigin?.replace(/^https:/, "wss:");
   const cspHeader = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com`,
-    `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' blob: data:",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
+    `style-src 'self' 'nonce-${nonce}'${chatwootOrigin ? " 'unsafe-inline'" : ""}`,
+    `img-src 'self' blob: data:${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
     "font-src 'self' data:",
-    "connect-src 'self' https://vitals.vercel-insights.com",
-    "frame-src 'self'",
+    `connect-src 'self' https://vitals.vercel-insights.com${chatwootOrigin ? ` ${chatwootOrigin} ${chatwootWebSocket}` : ""}`,
+    `frame-src 'self'${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
