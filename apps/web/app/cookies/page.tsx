@@ -15,7 +15,8 @@ export default function CookiesPage() {
       sections={[
         { title: "Essential state", body: "Authentication and application functionality may require secure cookies or browser storage. These mechanisms are part of the application security boundary and are not optional for protected workflows." },
         { title: "Operational measurement", body: "The application may use Vercel-provided operational or performance measurement. This page does not assert any additional advertising or cross-site tracking system that is not present in the current application configuration." },
-        { title: "Third-party content", body: "If a future page embeds a third-party service that uses additional storage, the relevant page or service documentation should identify it before the integration is enabled." },
+        { title: "Live chat widget", body: "When live chat is enabled, the Chatwoot widget loads from the Chatwoot origin configured by Tinlance and may use browser storage or cookies to maintain the visitor session and conversation. The widget is not loaded unless its public configuration is present. Chat is an optional feature; you can avoid loading it by not activating the chat launcher. Blocking the Chatwoot origin may prevent the widget from working." },
+        { title: "Third-party content", body: "Third-party services may use their own storage and connection mechanisms. Their processing is subject to the applicable service configuration and terms." },
       ]}
       cta={{ label: "Read privacy information", href: "/privacy" }}
     />
