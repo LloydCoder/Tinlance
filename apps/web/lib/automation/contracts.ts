@@ -133,3 +133,10 @@ export function isUntrustedContent(value: unknown) {
   if (value && typeof value === "object") return Object.values(value).some(isUntrustedContent);
   return false;
 }
+
+export function scheduledNextRunAt(intervalSeconds: number, from = new Date()) {
+  if (!Number.isSafeInteger(intervalSeconds) || intervalSeconds < 3600) {
+    throw new Error("schedule interval must be an integer of at least 3600 seconds");
+  }
+  return new Date(from.getTime() + intervalSeconds * 1000);
+}
