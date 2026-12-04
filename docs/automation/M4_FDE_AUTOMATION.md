@@ -65,7 +65,7 @@ FDE results are hashed and stored as workflow artifacts. AI-assisted findings ar
 
 ## Scheduling
 
-Schedules are persisted with interval, timezone, next-run, creator identity, failure state and an expiring worker lease. A due schedule is atomically claimed; the scheduler creates a new M1 Assessment and M3 WorkspaceAssessment by cloning the latest approved assessment scope, then starts the exact pinned playbook version. A scheduled reassessment re-enters the project lifecycle through the audited COMPLETED → ASSESSMENT transition. The current playbook schedules a 90-day reassessment after successful closure. Duplicate scheduled runs are prevented through the same tenant/idempotency constraints used for manual starts.
+Schedules are persisted with interval, timezone, next-run, creator identity, failure state and an expiring worker lease. A due schedule is atomically claimed; the scheduler creates a new M1 Assessment and M3 WorkspaceAssessment by cloning the latest approved assessment scope, then starts the exact pinned playbook version. A scheduled reassessment re-enters the project lifecycle through the audited COMPLETED → ASSESSMENT transition. Existing schedules retain their configured `interval_seconds` when the next run is calculated; a newly created default schedule uses 90 days. Duplicate scheduled runs are prevented through the same tenant/idempotency constraints used for manual starts.
 
 ## Security baseline
 
