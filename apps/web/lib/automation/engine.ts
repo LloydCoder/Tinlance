@@ -793,6 +793,14 @@ export async function approveAutomation(runId: string, organizationId: string, a
     `);
     if (runUpdate !== 1) throw new Error("approval_run_transition_race");
     if (decision === "REJECTED") {
+      const stepUpdate = await tx.$executeRaw(Prisma.sql`
+        UPDATE "automation_workflow_steps"
+        SET status='FAILED',"error_code"='APPROVAL_REJECTED',
+          "error_message"='Human approval was rejected.',
+          "completed_at"=${now()},"updated_at"=${now()}
+        WHERE id=${approval.step_id} AND "workflow_run_id"=${runId} AND status='WAITING_FOR_APPROVAL'
+      `);
+      if (stepUpdate !== 1) throw new Error("approval_step_transition_race");
       const scheduleId = stateValue(run, "scheduleId");
       if (typeof scheduleId === "string") {
         await tx.$executeRaw(Prisma.sql`
