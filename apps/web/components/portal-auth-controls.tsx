@@ -10,6 +10,7 @@ export function PortalAuthControls() {
 
   async function handleSignOut() {
     await authClient.signOut();
+    window.dispatchEvent(new Event("tinlance:auth-signed-out"));
     router.replace("/");
     router.refresh();
   }
