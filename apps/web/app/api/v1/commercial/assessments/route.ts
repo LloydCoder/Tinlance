@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       },
     }, 202, requestId, { "x-ratelimit-remaining": String(limit.remaining) });
   } catch (error) {
+    if (error instanceof Error && error.message === "idempotency_key_reused") return response({ error: "idempotency_key_reused", requestId }, 409, requestId);
     console.error("assessment_submission_failed", { requestId, errorClass: error instanceof Error ? error.constructor.name : "unknown" });
     return response({ error: "service_unavailable", requestId }, 503, requestId);
   }
