@@ -134,7 +134,12 @@ function safeFallback(message: string, intent: SalesIntent, evidence: PublicEvid
   return "Tinlance focuses publicly on AI Engineering, Forward-Deployed Engineering, AI Security, and Enterprise Automation. I can help you reason about an architecture, identify the likely engineering path, or determine whether a technical assessment is appropriate.";
 }
 
-async function modelAnswer(message: string, history: Array<{ role: "user" | "assistant"; content: string }>, evidence: PublicEvidence[], timeoutMs = 15_000): Promise<string | null> {
+async function modelAnswer(
+  message: string,
+  history: Array<{ role: "user" | "assistant"; content: string }>,
+  evidence: PublicEvidence[],
+  timeoutMs = 15_000,
+): Promise<string | null> {
   const endpoint = process.env.TINLANCE_SALES_MODEL_ENDPOINT?.trim();
   if (!endpoint) return null;
   let url: URL;
@@ -193,8 +198,12 @@ export async function answerSalesQuestion(
   const answer =
     intent === "PRIVATE_DATA_REQUEST"
       ? safeFallback(parsed.message, intent, evidence)
-      : (await modelAnswer(parsed.message, parsed.history, evidence, options.modelTimeoutMs)) ??
-        safeFallback(parsed.message, intent, evidence);
+      : (await modelAnswer(
+          parsed.message,
+          parsed.history,
+          evidence,
+          options.modelTimeoutMs,
+        )) ?? safeFallback(parsed.message, intent, evidence);
   return {
     answer,
     intent,
