@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   queryRaw: vi.fn(),
   auditCreate: vi.fn(),
+  executeRaw: vi.fn(),
+  transaction: vi.fn(),
+  transactionExecuteRaw: vi.fn(),
+  transactionAuditCreate: vi.fn(),
   authorizeAgentPermission: vi.fn(),
 }));
 
@@ -10,6 +14,8 @@ vi.mock("@/lib/db", () => ({
   db: {
     $queryRaw: mocks.queryRaw,
     auditEvent: { create: mocks.auditCreate },
+    $executeRaw: mocks.executeRaw,
+    $transaction: mocks.transaction,
   },
 }));
 
@@ -17,7 +23,7 @@ vi.mock("@/lib/security-gateway/agent", () => ({
   authorizeAgentPermission: mocks.authorizeAgentPermission,
 }));
 
-import { authorizeMcpTool, type McpPrincipal } from "@/lib/mcp/policy";
+import { authorizeMcpTool, createApproval, type McpPrincipal } from "@/lib/mcp/policy";
 import { listMcpTools } from "@/lib/mcp/registry";
 
 const principal: McpPrincipal = {
@@ -53,6 +59,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     mocks.queryRaw.mockResolvedValue([activeAgent()]);
     mocks.auditCreate.mockResolvedValue({});
     mocks.authorizeAgentPermission.mockResolvedValue({ decision: "ALLOW", reasonCode: "AUTHORIZED" });
+    mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => callback({ $executeRaw: mocks.transactionExecuteRaw, auditEvent: { create: mocks.transactionAuditCreate } }));
   });
 
   it("denies an agent revoked after its bearer token was issued", async () => {
@@ -110,6 +117,30 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     expect(result.decision).toBe("DENY");
     expect(result.reason).toBe("scope_denied");
     expect(mocks.authorizeAgentPermission).not.toHaveBeenCalled();
+  });
+
+
+  it("commits approval creation and its audit event in one database transaction", async () => {
+    const approvalId = await createApproval({
+      principal,
+      tool,
+      args: { projectId: "project-a" },
+      requestId: "req-approval",
+    });
+
+    expect(approvalId).toMatch(/^mcp_appr_[a-f0-9]{32}$/);
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.transactionExecuteRaw).toHaveBeenCalledOnce();
+    expect(mocks.transactionAuditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        organizationId: "org-a",
+        actorUserId: "user-a",
+        action: "MCP_APPROVAL_REQUESTED",
+        requestId: "req-approval",
+      }),
+    }));
+    expect(mocks.executeRaw).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
 
   it("reaches the permission authority only after every persisted identity and grant check passes", async () => {
