@@ -9,9 +9,7 @@ import {
 
 describe("Chatwoot security helpers", () => {
   it("recognizes Chatwoot Contact webhook senders and excludes users", () => {
-    expect(isChatwootContactSender({ contact_type: "contact" })).toBe(
-      true,
-    );
+    expect(isChatwootContactSender({ contact_type: "contact" })).toBe(true);
     expect(isChatwootContactSender({ contact_type: "lead" })).toBe(true);
     expect(isChatwootContactSender({ type: "contact" })).toBe(true);
     expect(isChatwootContactSender({ type: "user" })).toBe(false);
