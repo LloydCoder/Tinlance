@@ -11,6 +11,8 @@ import { canonicalAppUrl, isTrustedPaystackCheckoutUrl } from "@/lib/commercial/
 
 const MAX_BODY_BYTES = 4_096;
 
+type PaystackInitializePayload = { status?: boolean; data?: { authorization_url?: string; reference?: string }; message?: string };
+
 type PaymentAttempt = {
   id: string;
   status: string;
@@ -124,7 +126,7 @@ export async function POST(request: Request) {
       return attemptConflict(requestId, "billing_not_configured", 503);
     }
 
-    let payload: { status?: boolean; data?: { authorization_url?: string; reference?: string }; message?: string } | null = null;
+    let payload: PaystackInitializePayload | null = null;
     let providerStatus = 0;
     try {
       const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -142,7 +144,7 @@ export async function POST(request: Request) {
         signal: AbortSignal.timeout(10_000),
       });
       providerStatus = response.status;
-      payload = await response.json().catch(() => null) as typeof payload;
+      payload = await response.json().catch(() => null) as PaystackInitializePayload | null;
     } catch (error) {
       await db.$executeRaw`UPDATE "Payment" SET status='FAILED',"failureReason"='provider_network_error',"updatedAt"=NOW() WHERE id=${paymentId} AND status='CREATED'`;
       console.error("paystack_initialize_network_error", { requestId, errorClass: error instanceof Error ? error.constructor.name : "unknown" });
