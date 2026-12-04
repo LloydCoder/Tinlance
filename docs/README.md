@@ -29,6 +29,7 @@ Historical audit and certificate files should remain dated and should not be rew
 - [Customer workspace](customer-workspace/M3_CUSTOMER_WORKSPACE.md)
 - [Automation](automation/M4_FDE_AUTOMATION.md)
 - [M11 AI Sales Engineer](m11-ai-sales-engineer.md)
+- [Chatwoot live chat](integrations/chatwoot-live-chat.md)
 - [M12 Revenue Intelligence](m12-revenue-intelligence.md)
 - [M13 Knowledge Moat](m13-proprietary-knowledge-moat.md)
 - [M14 Productization](m14-consulting-software-flywheel.md)
