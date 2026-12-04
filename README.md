@@ -63,7 +63,7 @@ The public pages are designed to run without production credentials. Authenticat
 
 ### Web application
 
-~~~bash
+~~~
 corepack enable
 pnpm install --frozen-lockfile
 pnpm --filter @tinlance/web dev
@@ -71,7 +71,7 @@ pnpm --filter @tinlance/web dev
 
 ### FDE API
 
-~~~bash
+~~~
 cd apps/fde-api
 python -m venv .venv
 source .venv/bin/activate
@@ -105,7 +105,7 @@ Use the public routes to inspect the commercial and engineering surface:
 
 ### Run the main validation suite
 
-~~~bash
+~~~
 pnpm typecheck
 pnpm lint
 pnpm test
@@ -115,12 +115,12 @@ pnpm format:check
 
 ### FDE API validation
 
-~~~bash
+~~~
 cd apps/fde-api
 pip install -e '.[test]'
-pytest -q
 ruff check .
 python -m pip check
+pytest -q
 ~~~
 
 The FDE API is an authenticated service boundary. Production execution requires a service credential, tenant-context signing, allowed-host configuration, and upstream FDE Mastery authentication. Do not expose those credentials in source or client-side code.
@@ -145,6 +145,14 @@ The application uses optional development configuration but validates a stricter
 | FDE_SERVICE_TOKEN | Tinlance-to-FDE API authentication | Required for authenticated execution |
 | FDE_ENV | FDE API execution mode | production by default |
 | FDE_ENABLE_DOCS | Enables FastAPI docs | false by default |
+| NEXT_PUBLIC_CHATWOOT_BASE_URL | Public Chatwoot HTTPS origin for the website widget | Optional; widget disabled when absent |
+| NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN | Chatwoot Website inbox token | Optional; widget disabled when absent |
+| CHATWOOT_IDENTITY_VALIDATION_TOKEN | Server-only HMAC key for authenticated widget identities | Optional; minimum 32 characters |
+| CHATWOOT_BASE_URL | Server-only Chatwoot API origin | Required only for Agent Bot replies |
+| CHATWOOT_ACCOUNT_ID | Chatwoot account ID | Required only for Agent Bot replies |
+| CHATWOOT_INBOX_ID | Restricts the Agent Bot to one inbox | Optional |
+| CHATWOOT_AGENT_BOT_TOKEN | Server-only Agent Bot API token | Required only for Agent Bot replies |
+| CHATWOOT_AGENT_BOT_SECRET | Server-only Agent Bot webhook signing secret | Required only for Agent Bot replies |
 
 Never place secrets in NEXT_PUBLIC_* variables.
 
@@ -171,7 +179,7 @@ Never place secrets in NEXT_PUBLIC_* variables.
 
 The repository is a monorepo:
 
-~~~text
+~~~
 Tinlance
 ├── apps/web        Next.js application, portal, admin, and API
 ├── apps/fde-api    Authenticated FastAPI execution gateway
@@ -182,7 +190,7 @@ Tinlance
 
 The central execution relationship is:
 
-~~~text
+~~~
 Tinlance web
     |
     +--> M5 API / Core
@@ -236,6 +244,7 @@ Start with the [documentation index](./docs/README.md).
 | M10 | [Knowledge/RAG](./apps/web/docs/security/M10_KNOWLEDGE_RAG.md) |
 | M13 | [Knowledge Moat](./docs/m13-proprietary-knowledge-moat.md) |
 | M14 | [Productization](./docs/m14-consulting-software-flywheel.md) |
+| Live chat | [Chatwoot integration](./docs/integrations/chatwoot-live-chat.md) |
 | CI | [Enterprise CI gates](./docs/ENTERPRISE-CI-GATES.md) |
 | Production | [Gate E](./docs/security/GATE-E-PRODUCTION.md) |
 | Scale | [Gate F](./docs/security/GATE-F-SCALE-SAAS.md) |
@@ -273,7 +282,6 @@ For security problems, use [SECURITY.md](./SECURITY.md) rather than a public iss
 For contribution and review requirements, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 </details>
-
 
 ## Public indexing and crawler policy
 
