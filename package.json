@@ -22,7 +22,8 @@
       "vite": "7.3.7",
       "tinypool": "2.1.2",
       "postcss": "8.5.18",
-      "deepmerge-ts": "8.0.0"
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
     }
   }
 }
