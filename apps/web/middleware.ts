@@ -35,7 +35,8 @@ function shouldSetCanonical(pathname: string) {
 function getChatwootOrigin() {
   try {
     const configured = process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
-    if (!configured) return null;
+    const websiteToken = process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN?.trim();
+    if (!configured || !websiteToken) return null;
     const url = new URL(configured);
     if (
       url.protocol !== "https:" ||
@@ -74,7 +75,7 @@ function nextResponseWithCanonical(request: NextRequest) {
   const cspHeader = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
-    `style-src 'self' 'unsafe-inline' 'nonce-${nonce}'`,
+    `style-src 'self' 'nonce-${nonce}'${chatwootOrigin ? " 'unsafe-inline'" : ""}`,
     `img-src 'self' blob: data:${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
     "font-src 'self' data:",
     `connect-src 'self' https://vitals.vercel-insights.com${chatwootOrigin ? ` ${chatwootOrigin} ${chatwootWebSocket}` : ""}`,
