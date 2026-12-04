@@ -71,13 +71,14 @@ export function ChatwootWidget() {
       launcherTitle: "Chat with Tinlance",
     };
 
-    const identifySession = () => {
-      void fetch("/api/chatwoot/identity", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { accept: "application/json" },
-      }).then(async (response) => {
+    const identifySession = async () => {
+      try {
+        const response = await fetch("/api/chatwoot/identity", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { accept: "application/json" },
+        });
         if (!response.ok) return;
         const identity = (await response.json()) as ChatwootIdentity;
         if (identity.id && identity.identifierHash && window.$chatwoot) {
@@ -87,18 +88,17 @@ export function ChatwootWidget() {
             identifier_hash: identity.identifierHash,
           });
         }
-      }).catch(() => {
+      } catch {
         // Anonymous website visitors can still use the public chat widget.
-      });
+      }
     };
 
     const onReady = () => {
       setReady(true);
-      window.$chatwoot?.toggle("open");
-      identifySession();
+      void identifySession().finally(() => window.$chatwoot?.toggle("open"));
     };
 
-    const onSignedIn = () => identifySession();
+    const onSignedIn = () => { void identifySession(); };
     const onSignedOut = () => {
       window.$chatwoot?.reset();
     };
