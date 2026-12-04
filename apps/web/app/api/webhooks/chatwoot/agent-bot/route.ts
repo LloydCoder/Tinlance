@@ -1,4 +1,4 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { answerSalesQuestion } from "@/lib/sales-assistant";
 import { db } from "@/lib/db";
@@ -9,9 +9,11 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 10;
 
 const MAX_BODY_BYTES = 32_768;
+const MODEL_TIMEOUT_MS = 1_500;
+const CHATWOOT_API_TIMEOUT_MS = 1_800;
 
 async function readBoundedBody(
   request: Request,
@@ -103,7 +105,7 @@ async function chatwootRequest(
       api_access_token: token,
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(CHATWOOT_API_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -126,33 +128,24 @@ async function processAgentMessage(input: {
     encodeURIComponent(conversationId);
   const messagesPath = prefix + "/messages";
 
+  const handoff = async () =>
+    chatwootRequest(baseUrl, token, prefix, "PATCH", { status: "open" });
+
   if (requestsHumanHandoff(content)) {
-    await chatwootRequest(baseUrl, token, messagesPath, "POST", {
-      content:
-        "I’ll bring a Tinlance team member into this conversation. Please avoid sharing passwords, API keys, or confidential customer data.",
-      message_type: "outgoing",
-      private: false,
-    });
-    await chatwootRequest(baseUrl, token, prefix, "PATCH", {
-      status: "open",
-    });
+    await handoff();
     return;
   }
 
-  const answer = await answerSalesQuestion({ message: content, history: [] });
+  const answer = await answerSalesQuestion(
+    { message: content, history: [] },
+    { modelTimeoutMs: MODEL_TIMEOUT_MS },
+  );
+
   if (
     answer.confidence === "UNKNOWN" ||
     answer.intent === "PRIVATE_DATA_REQUEST"
   ) {
-    await chatwootRequest(baseUrl, token, messagesPath, "POST", {
-      content:
-        "This question needs a Tinlance team member. I’m handing the conversation over now. Please avoid sharing credentials, secrets, or confidential customer data.",
-      message_type: "outgoing",
-      private: false,
-    });
-    await chatwootRequest(baseUrl, token, prefix, "PATCH", {
-      status: "open",
-    });
+    await handoff();
     return;
   }
 
@@ -298,23 +291,29 @@ export async function POST(request: Request) {
       where: { provider_eventId: eventKey },
     });
 
-    if (existing && existing.eventType !== "FAILED") {
+    if (existing?.eventType === "PROCESSED") {
       return NextResponse.json(
         { accepted: true, duplicate: true },
         { status: 200 },
       );
     }
 
-    if (existing) {
+    if (existing?.eventType === "PROCESSING") {
+      return NextResponse.json(
+        { error: "message_processing_in_progress" },
+        { status: 500 },
+      );
+    }
+
+    if (existing?.eventType === "FAILED") {
       const retry = await db.webhookEvent.updateMany({
         where: { ...eventKey, eventType: "FAILED" },
         data: { eventType: "PROCESSING", receivedAt: new Date() },
       });
-
       if (retry.count !== 1) {
         return NextResponse.json(
-          { accepted: true, duplicate: true },
-          { status: 200 },
+          { error: "message_processing_in_progress" },
+          { status: 500 },
         );
       }
     } else {
@@ -330,8 +329,8 @@ export async function POST(request: Request) {
       error.code === "P2002"
     ) {
       return NextResponse.json(
-        { accepted: true, duplicate: true },
-        { status: 200 },
+        { error: "message_processing_in_progress" },
+        { status: 500 },
       );
     }
 
@@ -341,56 +340,51 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(
       { error: "idempotency_check_failed" },
-      { status: 503 },
+      { status: 500 },
     );
   }
 
-  after(async () => {
+  try {
+    await processAgentMessage({
+      content: event.content.trim(),
+      conversationId: String(event.conversation.id),
+      accountId,
+      baseUrl,
+      token,
+    });
+  } catch (error) {
+    console.error("chatwoot_agent_bot_failed", { messageId, error });
     try {
-      await processAgentMessage({
-        content: event.content!.trim(),
-        conversationId: String(event.conversation!.id),
-        accountId,
-        baseUrl,
-        token,
-      });
-
       await db.webhookEvent.update({
         where: { provider_eventId: eventKey },
-        data: { eventType: "PROCESSED" },
+        data: { eventType: "FAILED" },
       });
-    } catch (error) {
-      console.error("chatwoot_agent_bot_failed", { messageId, error });
-
-      try {
-        const prefix =
-          "api/v1/accounts/" +
-          encodeURIComponent(accountId) +
-          "/conversations/" +
-          encodeURIComponent(String(event.conversation!.id));
-        await chatwootRequest(baseUrl, token, prefix, "PATCH", {
-          status: "open",
-        });
-      } catch (handoffError) {
-        console.error("chatwoot_agent_bot_handoff_failed", {
-          messageId,
-          handoffError,
-        });
-      }
-
-      try {
-        await db.webhookEvent.update({
-          where: { provider_eventId: eventKey },
-          data: { eventType: "FAILED" },
-        });
-      } catch (recordError) {
-        console.error("chatwoot_agent_bot_failure_record_failed", {
-          messageId,
-          recordError,
-        });
-      }
+    } catch (recordError) {
+      console.error("chatwoot_agent_bot_failure_record_failed", {
+        messageId,
+        recordError,
+      });
     }
-  });
+
+    return NextResponse.json(
+      { error: "agent_bot_processing_failed" },
+      { status: 500 },
+    );
+  }
+
+  try {
+    await db.webhookEvent.update({
+      where: { provider_eventId: eventKey },
+      data: { eventType: "PROCESSED" },
+    });
+  } catch (error) {
+    // The Chatwoot reply/handoff succeeded. Do not invite a duplicate reply
+    // by asking Chatwoot to retry only because ledger finalization failed.
+    console.error("chatwoot_agent_bot_ledger_finalize_failed", {
+      messageId,
+      error,
+    });
+  }
 
   return NextResponse.json(
     { accepted: true },
