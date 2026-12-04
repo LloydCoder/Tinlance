@@ -56,14 +56,15 @@ async function readBoundedBody(
 const webhookSchema = z.object({
   event: z.string(),
   id: z.union([z.string(), z.number()]).optional(),
-  content: z.string().max(4_000).optional(),
+  content: z.string().max(4_000).nullable().optional(),
   message_type: z.union([z.string(), z.number()]).optional(),
   private: z.boolean().optional(),
   sender: z
     .object({
       type: z.string().optional(),
-      contact_type: z.string().optional(),
+      contact_type: z.string().nullable().optional(),
     })
+    .nullable()
     .optional(),
   account: z.object({ id: z.union([z.string(), z.number()]) }).optional(),
   inbox: z.object({ id: z.union([z.string(), z.number()]) }).optional(),
