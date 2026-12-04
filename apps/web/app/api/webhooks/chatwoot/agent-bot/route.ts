@@ -191,6 +191,7 @@ export async function POST(request: Request) {
     !token ||
     !accountId ||
     !/^\d+$/.test(accountId) ||
+    (humanAgentId && !/^\d+$/.test(humanAgentId)) ||
     !baseUrl
   ) {
     return NextResponse.json(
