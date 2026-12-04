@@ -2,11 +2,23 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createChatwootIdentityHash,
+  isChatwootContactSender,
   requestsHumanHandoff,
   verifyChatwootWebhookSignature,
 } from "./chatwoot";
 
 describe("Chatwoot security helpers", () => {
+  it("recognizes Chatwoot Contact webhook senders and excludes users", () => {
+    expect(isChatwootContactSender({ id: 123, contact_type: "contact" })).toBe(
+      true,
+    );
+    expect(isChatwootContactSender({ id: 123, contact_type: "lead" })).toBe(
+      true,
+    );
+    expect(isChatwootContactSender({ type: "user" })).toBe(false);
+    expect(isChatwootContactSender(undefined)).toBe(false);
+  });
+
   it("creates a deterministic SHA-256 identity hash", () => {
     expect(createChatwootIdentityHash("user-123", "identity-secret")).toBe(
       createHmac("sha256", "identity-secret")
