@@ -21,6 +21,13 @@ Public answers must not invent customers, revenue, certifications, compliance cl
 - The assessment CTA points to the canonical M1 `/assessment` flow.
 - Raw conversation content is not persisted by M11.
 
+## Human review policy
+
+- Private-data and prompt-extraction requests are refused before model invocation and should be escalated to a human when received through Chatwoot.
+- Pricing and quote requests are marked as requiring human review; the assistant does not invent public prices or discounts.
+- Complex technical questions are marked unknown and handed to a human when no approved model endpoint is configured or the model cannot produce a safe response.
+- General public capability and service-discovery questions can use deterministic public-evidence fallbacks when no model provider is configured.
+
 ## Model provider
 
 Set `TINLANCE_SALES_MODEL_ENDPOINT`, `TINLANCE_SALES_MODEL_ALLOWED_HOSTS`, and optionally `TINLANCE_SALES_MODEL_TOKEN` and `TINLANCE_SALES_MODEL` to enable an OpenAI-compatible provider. The feature remains usable without a provider through a deterministic grounded fallback; it does not fabricate an answer when public evidence is insufficient.
