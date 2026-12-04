@@ -36,19 +36,9 @@ declare global {
   }
 }
 
-const CHAT_CONSENT_KEY = "tinlance-chatwoot-consent";
-
 export function ChatwootWidget() {
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      setEnabled(window.sessionStorage.getItem(CHAT_CONSENT_KEY) === "granted");
-    } catch {
-      // The visitor can still explicitly enable chat for the current page view.
-    }
-  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -152,11 +142,6 @@ export function ChatwootWidget() {
   }, [enabled]);
 
   function enableChat() {
-    try {
-      window.sessionStorage.setItem(CHAT_CONSENT_KEY, "granted");
-    } catch {
-      // Consent remains valid for this page view if storage is unavailable.
-    }
     setEnabled(true);
   }
 
