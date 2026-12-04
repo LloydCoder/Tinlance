@@ -111,7 +111,11 @@ async function processAgentMessage(input: {
   }
 
   const sourceList = answer.citations.slice(0, 3).map((citation) => citation.title).join("; ");
-  const contentWithSources = sourceList ? answer.answer + "\n\nPublic sources: " + sourceList : answer.answer;
+  const sourceContext = sourceList ? "\n\nPublic sources: " + sourceList : "";
+  const nextStep = answer.nextStep && answer.assessmentUrl
+    ? "\n\nNext step: " + answer.nextStep + "\n" + answer.assessmentUrl
+    : "";
+  const contentWithSources = answer.answer + sourceContext + nextStep;
   await chatwootRequest(baseUrl, token, messagesPath, "POST", {
     content: contentWithSources.slice(0, 6_000),
     message_type: "outgoing",
