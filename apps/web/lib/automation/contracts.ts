@@ -140,3 +140,10 @@ export function scheduledNextRunAt(intervalSeconds: number, from = new Date()) {
   }
   return new Date(from.getTime() + intervalSeconds * 1000);
 }
+
+export function assertIndependentApprover(requestedByUserId: string | null | undefined, approverUserId: string) {
+  if (!approverUserId.trim()) throw new Error("approval_actor_required");
+  if (requestedByUserId && requestedByUserId === approverUserId) {
+    throw new Error("approval_self_approval_forbidden");
+  }
+}
