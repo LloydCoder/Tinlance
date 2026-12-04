@@ -30,5 +30,5 @@ export function verifyChatwootWebhookSignature(input: {
 }
 
 export function requestsHumanHandoff(message: string): boolean {
-  return /\b(human|real person|real agent|speak to (?:a )?(?:person|human|agent)|talk to (?:a )?(?:person|human|agent)|sales representative|team member|founder)\b/i.test(message);
+  return /\b(human|real person|real agent|someone|speak (?:to|with) (?:(?:a|an) )?(?:person|human|agent)|talk (?:to|with) (?:(?:a|an) )?(?:person|human|agent)|sales representative|team member|founder)\b/i.test(message);
 }
