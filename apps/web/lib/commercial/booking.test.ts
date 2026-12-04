@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBookableSlot, nextLocalHalfHour } from "@/lib/commercial/booking";
+import { isBookableSlot, isSameBookingRequest, nextLocalHalfHour } from "@/lib/commercial/booking";
 
 describe("commercial booking slot policy", () => {
   const now = new Date("2026-11-14T00:00:00.000Z");
@@ -32,4 +32,18 @@ describe("commercial booking slot policy", () => {
     expect(isBookableSlot(new Date("2026-11-16T08:30:00.000Z"), "Africa/Lagos", new Date("2026-11-16T07:00:00.000Z"))).toBe(true);
   });
 
+
+  it("binds an idempotency key to the exact booking request", () => {
+    const existing = {
+      organizationName: "Acme",
+      contactName: "Ada Lovelace",
+      email: "ada@example.com",
+      startsAt: new Date("2026-11-16T08:00:00.000Z"),
+      timezone: "Africa/Lagos",
+      notes: null,
+    };
+    expect(isSameBookingRequest(existing, { ...existing, email: " ADA@example.com " })).toBe(true);
+    expect(isSameBookingRequest(existing, { ...existing, startsAt: new Date("2026-11-16T08:30:00.000Z") })).toBe(false);
+    expect(isSameBookingRequest(existing, { ...existing, timezone: "Europe/London" })).toBe(false);
+  });
 });
