@@ -32,6 +32,7 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 | `CHATWOOT_BASE_URL` | Server only | Chatwoot HTTPS origin used by the Agent Bot API |
 | `CHATWOOT_ACCOUNT_ID` | Server only | Numeric Chatwoot account ID |
 | `CHATWOOT_INBOX_ID` | Server only, optional | Restricts Agent Bot processing to one inbox |
+| `CHATWOOT_HUMAN_AGENT_ID` | Server only, optional | Assigns explicit human handoffs to this Chatwoot agent ID; otherwise the conversation is opened in the shared inbox |
 | `CHATWOOT_AGENT_BOT_TOKEN` | Server only | Agent Bot API access token |
 | `CHATWOOT_AGENT_BOT_SECRET` | Server only | Agent Bot webhook signing secret |
 
@@ -48,7 +49,7 @@ Never prefix the identity token, bot token, or bot secret with `NEXT_PUBLIC_`. D
 - Chatwoot API requests use the Agent Bot token, HTTPS only, redirect rejection, and an 1.8-second timeout. The existing Sales Engineer model call is bounded to 1.5 seconds so the synchronous webhook stays within Chatwoot's default five-second delivery timeout.
 - The bot uses approved public evidence through the existing Sales Engineer service. It never gets a general database, shell, MCP, or customer-data tool.
 - Private-data and prompt-extraction requests, plus recognizable pasted credential formats, are short-circuited by the Sales Engineer and are not forwarded to the configured model endpoint.
-- A human request or a private-data request moves the conversation to open for human handling. If AI processing or the outbound reply fails, the handler also attempts to open the conversation so a human can take over.
+- A human request or a private-data request moves the conversation to open for human handling. If `CHATWOOT_HUMAN_AGENT_ID` is configured, the conversation is also assigned to that inbox member.
 - Processing failures are recorded as `FAILED` in the existing webhook event ledger and return HTTP 500. Chatwoot's Agent Bot job retries HTTP 429/500 responses up to three attempts; after exhausted retries, Chatwoot opens the pending conversation and creates an activity message unless the account's keep-pending-on-bot-failure setting is enabled. Tinlance does not run a separate replay worker.
 
 ## Content Security Policy
