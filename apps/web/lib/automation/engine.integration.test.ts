@@ -79,8 +79,8 @@ describe("M4 durable workflow persistence", () => {
       `
     );
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "Lead" (id,"organizationId","organizationName","contactName",email,country,service)
-      VALUES (${leadId},${orgA},'M4 Test Organization','M4 Test Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment')
+      INSERT INTO "Lead" (id,"organizationId","organizationName","contactName",email,country,service,"updatedAt")
+      VALUES (${leadId},${orgA},'M4 Test Organization','M4 Test Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment',CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
       INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey")
@@ -170,8 +170,8 @@ describe("M4 durable workflow persistence", () => {
       `
     );
     await db.$executeRaw(Prisma.sql`
-      INSERT INTO "Lead" (id,"organizationId","organizationName","contactName",email,country,service)
-      VALUES (${leadId},${organizationId},'M4 Verification Org','M4 Verification Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment')
+      INSERT INTO "Lead" (id,"organizationId","organizationName","contactName",email,country,service,"updatedAt")
+      VALUES (${leadId},${organizationId},'M4 Verification Org','M4 Verification Contact',${`m4-lead-${leadId}@example.invalid`},'Nigeria','FDE assessment',CURRENT_TIMESTAMP)
     `);
     await db.$executeRaw(Prisma.sql`
       INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey")
