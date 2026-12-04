@@ -12,10 +12,11 @@ describe("Chatwoot security helpers", () => {
     expect(isChatwootContactSender({ contact_type: "contact" })).toBe(
       true,
     );
-    expect(isChatwootContactSender({ contact_type: "lead" })).toBe(
-      true,
-    );
+    expect(isChatwootContactSender({ contact_type: "lead" })).toBe(true);
+    expect(isChatwootContactSender({ type: "contact" })).toBe(true);
     expect(isChatwootContactSender({ type: "user" })).toBe(false);
+    expect(isChatwootContactSender({ contact_type: null })).toBe(false);
+    expect(isChatwootContactSender(null)).toBe(false);
     expect(isChatwootContactSender(undefined)).toBe(false);
   });
 
