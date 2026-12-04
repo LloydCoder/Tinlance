@@ -9,7 +9,7 @@ Tinlance uses Chatwoot for website live chat and its existing public Sales Engin
 - Authenticated Tinlance users are identified only through the server-side `/api/chatwoot/identity` endpoint. The endpoint signs the Better Auth user ID with the Chatwoot website-inbox identity-validation token. That token is never exposed to the browser.
 - An optional Chatwoot Agent Bot sends signed webhook events to `/api/webhooks/chatwoot/agent-bot`.
 - The Agent Bot calls the existing public-evidence Sales Engineer service. It does not access customer workspaces, private documents, CRM records, or organization data.
-- Explicit human requests and private-data requests are handed to the human inbox by moving the conversation from pending to open.
+- Explicit human requests, private-data requests, pricing enquiries, and complex technical questions without an approved model response are handed to the human inbox by moving the conversation from pending to open.
 
 ## Chatwoot setup
 
