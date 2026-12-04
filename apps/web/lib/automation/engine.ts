@@ -5,7 +5,7 @@ import { generateAssessmentReport } from "@/lib/workspace/report";
 import { authorizeWorkflowStep } from "@/lib/security-gateway/workflow";
 import { ensureProjectWorkspaceState } from "@/lib/workspace/service";
 import { assertProjectTransition, assertReportTransition } from "@/lib/workspace/workflow";
-import { isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
+import { isCustomerVisibleFinding, isIndependentlyVerifiedRemediation, scheduledNextRunAt, validateWorkflowDefinition, validateWorkflowSignal, workflowDefinitionChecksum } from "./contracts";
 
 export type AutomationStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED" | "EXPIRED";
 export type StepStatus = "PENDING" | "RUNNING" | "WAITING" | "PAUSED" | "WAITING_FOR_APPROVAL" | "RETRYING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -506,10 +506,21 @@ export async function persistStepOutcome(tx: Prisma.TransactionClient, run: RunR
   }
   if (step.step_key === "close") await transitionProjectState(tx, run, ProjectWorkspaceStatus.COMPLETED);
   if (step.step_key === "schedule_reassessment") {
-    const intervalSeconds = 90 * 24 * 60 * 60;
-    const next = new Date(Date.now() + intervalSeconds * 1000);
     const scheduleId = stateValue(run, "scheduleId");
     if (typeof scheduleId === "string") {
+      const schedules = await tx.$queryRaw<Array<{ interval_seconds: number }>>(Prisma.sql`
+        SELECT "interval_seconds"
+        FROM "automation_schedules"
+        WHERE id=${scheduleId}
+          AND "organization_id"=${run.organization_id}
+          AND "active_run_id"=${run.id}
+        FOR UPDATE
+      `);
+      const intervalSeconds = schedules[0]?.interval_seconds;
+      if (!Number.isSafeInteger(intervalSeconds) || intervalSeconds < 3600) {
+        throw new Error("reassessment_schedule_interval_invalid");
+      }
+      const next = scheduledNextRunAt(intervalSeconds, now());
       const updated = await tx.$executeRaw(Prisma.sql`
         UPDATE "automation_schedules"
         SET status='ACTIVE',
@@ -528,6 +539,8 @@ export async function persistStepOutcome(tx: Prisma.TransactionClient, run: RunR
       if (updated !== 1) throw new Error("reassessment_schedule_ownership_mismatch");
       await audit(tx, run, "WORKSPACE_REASSESSMENT_SCHEDULED", { scheduleId, intervalSeconds, nextRunAt: next.toISOString() });
     } else {
+      const intervalSeconds = 90 * 24 * 60 * 60;
+      const next = scheduledNextRunAt(intervalSeconds, now());
       const created = await tx.$executeRaw(Prisma.sql`
         INSERT INTO "automation_schedules"
           ("id","organization_id","project_id","playbook_id","playbook_version_id","interval_seconds","timezone","status","next_run_at","idempotency_seed","created_by_user_id")
