@@ -109,4 +109,12 @@ describe("automation contracts", () => {
     expect(() => validateWorkflowSignal({ verificationEvidenceId: "evidence-1", verificationResult: "PASS" })).toThrow("unsupported workflow signal");
     expect(() => validateWorkflowSignal({ verifiedRemediationIds: ["remediation-1"] })).toThrow("unsupported workflow signal");
   });
+
+  it("respects the configured schedule interval and rejects invalid intervals", () => {
+    const from = new Date("2026-12-04T10:00:00.000Z");
+    expect(scheduledNextRunAt(3600, from).toISOString()).toBe("2026-12-04T11:00:00.000Z");
+    expect(scheduledNextRunAt(7200, from).toISOString()).toBe("2026-12-04T12:00:00.000Z");
+    expect(() => scheduledNextRunAt(3599, from)).toThrow(/at least 3600 seconds/);
+    expect(() => scheduledNextRunAt(3600.5, from)).toThrow(/at least 3600 seconds/);
+  });
 });
