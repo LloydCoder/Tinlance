@@ -57,6 +57,7 @@ describe("Chatwoot security helpers", () => {
 
   it("detects explicit requests for human support", () => {
     expect(requestsHumanHandoff("Please let me speak to a real person.")).toBe(true);
+    expect(requestsHumanHandoff("Please let me talk to an agent.")).toBe(true);
     expect(requestsHumanHandoff("What does Tinlance do?")).toBe(false);
   });
 });
