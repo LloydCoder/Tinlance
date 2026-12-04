@@ -21,11 +21,14 @@ declare global {
       run: (options: { websiteToken: string; baseUrl: string }) => void;
     };
     $chatwoot?: {
-      setUser: (identifier: string, attributes: {
-        name: string;
-        email: string;
-        identifier_hash: string;
-      }) => void;
+      setUser: (
+        identifier: string,
+        attributes: {
+          name: string;
+          email: string;
+          identifier_hash: string;
+        },
+      ) => void;
       toggle: (state?: "open" | "close") => void;
       reset: () => void;
     };
@@ -49,7 +52,8 @@ export function ChatwootWidget() {
   useEffect(() => {
     if (!enabled) return;
 
-    const configuredBaseUrl = process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
+    const configuredBaseUrl =
+      process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
     const websiteToken = process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN?.trim();
     if (!configuredBaseUrl || !websiteToken) return;
 
@@ -57,7 +61,15 @@ export function ChatwootWidget() {
     try {
       baseUrl = new URL(configuredBaseUrl);
       if (baseUrl.protocol !== "https:") return;
-      if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash || baseUrl.pathname !== "/") return;
+      if (
+        baseUrl.username ||
+        baseUrl.password ||
+        baseUrl.search ||
+        baseUrl.hash ||
+        baseUrl.pathname !== "/"
+      ) {
+        return;
+      }
     } catch {
       return;
     }
@@ -80,6 +92,7 @@ export function ChatwootWidget() {
           headers: { accept: "application/json" },
         });
         if (!response.ok) return;
+
         const identity = (await response.json()) as ChatwootIdentity;
         if (identity.id && identity.identifierHash && window.$chatwoot) {
           window.$chatwoot.setUser(identity.id, {
@@ -98,7 +111,9 @@ export function ChatwootWidget() {
       void identifySession().finally(() => window.$chatwoot?.toggle("open"));
     };
 
-    const onSignedIn = () => { void identifySession(); };
+    const onSignedIn = () => {
+      void identifySession();
+    };
     const onSignedOut = () => {
       window.$chatwoot?.reset();
     };
@@ -108,7 +123,9 @@ export function ChatwootWidget() {
     window.addEventListener("tinlance:auth-signed-in", onSignedIn);
 
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
-    const runSdk = () => window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
+    const runSdk = () =>
+      window.chatwootSDK?.run({ websiteToken, baseUrl: origin });
+
     if (!script) {
       script = document.createElement("script");
       script.id = scriptId;
@@ -139,15 +156,23 @@ export function ChatwootWidget() {
     setEnabled(true);
   }
 
-  if (!process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL || !process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN || ready) {
+  if (
+    !process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL ||
+    !process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN ||
+    ready
+  ) {
     return null;
   }
 
   return (
     <div className="fixed bottom-5 right-5 z-[80] flex max-w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl">
-      <p className="text-sm font-semibold text-neutral-950">Chat with Tinlance</p>
+      <p className="text-sm font-semibold text-neutral-950">
+        Chat with Tinlance
+      </p>
       <p className="text-xs leading-5 text-neutral-600">
-        Start chat to load our Chatwoot support widget. Chat messages and basic visitor context will be processed to respond to your request. Do not share passwords, API keys, or confidential customer data.
+        Start chat to load our Chatwoot support widget. Chat messages and basic
+        visitor context will be processed to respond to your request. Do not
+        share passwords, API keys, or confidential customer data.
       </p>
       <button
         type="button"
