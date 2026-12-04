@@ -1,28 +1,7 @@
 import type { NextConfig } from "next";
 
-function getChatwootOrigin() {
-  try {
-    const configured = process.env.NEXT_PUBLIC_CHATWOOT_BASE_URL?.trim();
-    if (!configured) return null;
-    const url = new URL(configured);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
-
-const chatwootOrigin = getChatwootOrigin();
-const chatwootWebSocket = chatwootOrigin?.replace(/^https:/, "wss:");
 const contentSecurityPolicy = [
-  "default-src 'self'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
-  `script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https:${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
-  "font-src 'self' data:",
-  `connect-src 'self' https://vitals.vercel-insights.com${chatwootOrigin ? ` ${chatwootOrigin} ${chatwootWebSocket}` : ""}`,
-  `frame-src 'self'${chatwootOrigin ? ` ${chatwootOrigin}` : ""}`,
-  "worker-src 'self' blob:", "upgrade-insecure-requests",
+  "default-src 'self'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'", "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:", "font-src 'self' data:", "connect-src 'self' https://vitals.vercel-insights.com", "frame-src 'self'", "worker-src 'self' blob:", "upgrade-insecure-requests",
 ].join("; ");
 
 const noIndexHeaders = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
