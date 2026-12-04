@@ -30,7 +30,7 @@ export default function PayNowButton({ token }: { token: string }) {
       });
       const body = await response.json().catch(() => null) as PaymentResponse | null;
       if (!response.ok || !body?.authorizationUrl) {
-        if (body?.error === "payment_attempt_failed") setIdempotencyKey(crypto.randomUUID());
+        if (["payment_attempt_failed", "payment_initialization_failed"].includes(body?.error ?? "")) setIdempotencyKey(crypto.randomUUID());
         throw new Error(body?.error ?? "payment_initialization_failed");
       }
       const checkout = new URL(body.authorizationUrl);
