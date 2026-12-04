@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assessmentSchema } from "@/lib/operations/contracts";
-import { isSameAssessmentIntake } from "./assessment-intake";
+import { isSameAssessmentIntake } from "./assessment-idempotency";
 
 const input = assessmentSchema.parse({
   organizationName: "Acme",
