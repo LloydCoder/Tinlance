@@ -517,7 +517,7 @@ export async function persistStepOutcome(tx: Prisma.TransactionClient, run: RunR
         FOR UPDATE
       `);
       const intervalSeconds = schedules[0]?.interval_seconds;
-      if (!Number.isSafeInteger(intervalSeconds) || intervalSeconds < 3600) {
+      if (typeof intervalSeconds !== "number" || !Number.isSafeInteger(intervalSeconds) || intervalSeconds < 3600) {
         throw new Error("reassessment_schedule_interval_invalid");
       }
       const next = scheduledNextRunAt(intervalSeconds, now());
