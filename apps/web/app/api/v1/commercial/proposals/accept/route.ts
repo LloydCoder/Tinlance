@@ -1,7 +1,7 @@
 import { Prisma, OpportunityStage, ProposalStatus } from "@prisma/client";
 import { after, NextResponse } from "next/server";
 import { proposalAcceptSchema } from "@/lib/operations/contracts";
-import { hashProposalToken } from "@/lib/commercial/security";
+import { hashProposalToken, isProposalRecipient } from "@/lib/commercial/security";
 import { db } from "@/lib/db";
 import { getRequestId } from "@/lib/security/request-id";
 import { getClientIp } from "@/lib/security/client-ip";
@@ -22,10 +22,13 @@ export async function POST(request: Request) {
   try {
     const bodyText = await request.text();
     if (new TextEncoder().encode(bodyText).byteLength > MAX_BODY_BYTES) return NextResponse.json({ error: "payload_too_large", requestId }, { status: 413, headers: { "cache-control": "no-store", "x-request-id": requestId } });
-    const parsed = proposalAcceptSchema.safeParse(JSON.parse(bodyText));
+    let raw: unknown;
+    try { raw = JSON.parse(bodyText); } catch { return NextResponse.json({ error: "invalid_json", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
+    const parsed = proposalAcceptSchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "invalid_request", requestId }, { status: 400, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     const proposal = await db.proposal.findUnique({ where: { publicTokenHash: hashProposalToken(parsed.data.token) }, include: { lead: true, versions: { orderBy: { version: "desc" }, take: 1 } } });
     if (!proposal) return NextResponse.json({ error: "proposal_not_found", requestId }, { status: 404, headers: { "cache-control": "no-store", "x-request-id": requestId } });
+    if (!isProposalRecipient(proposal.lead.email, parsed.data.acceptedByEmail)) return NextResponse.json({ error: "proposal_recipient_mismatch", requestId }, { status: 403, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     if (proposal.status === ProposalStatus.ACCEPTED) { const existing = await db.$queryRaw<Array<{ id: string; status: string }>>`SELECT "id", "status" FROM "Invoice" WHERE "proposalId" = ${proposal.id} LIMIT 1`; return NextResponse.json({ status: "already_accepted", requestId, invoiceId: existing[0]?.id ?? null, invoiceStatus: existing[0]?.status ?? null }, { status: 200, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
     if (proposal.status !== ProposalStatus.SENT && proposal.status !== ProposalStatus.VIEWED) return NextResponse.json({ error: "proposal_not_accepting", requestId }, { status: 409, headers: { "cache-control": "no-store", "x-request-id": requestId } });
     if (proposal.expiresAt && proposal.expiresAt <= new Date()) { await db.proposal.update({ where: { id: proposal.id }, data: { status: ProposalStatus.EXPIRED } }); return NextResponse.json({ error: "proposal_expired", requestId }, { status: 410, headers: { "cache-control": "no-store", "x-request-id": requestId } }); }
