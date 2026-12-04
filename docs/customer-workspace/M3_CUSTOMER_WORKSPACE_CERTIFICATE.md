@@ -55,10 +55,12 @@ The M3 implementation and independent-verification hardening are merged. Reposit
 
 ### Current main commit
 
-- Commit: `f4a130d4d44363783cd866a664a12142afcb4334`.
-- GitHub Actions evidence: workflow run `47312113088` completed with all 10 CI jobs successful; the exact commit also has successful M6–M10, FDSE integration, enterprise validation, Phase VI, supply-chain, secret-scan and production-smoke workflows.
-- GitHub deployment status: Vercel reports successful deployment for this commit.
-- Production canonical-host and Gate E smoke checks passed in the recorded CI evidence.
+- Latest main branch commit: `bee3103fd19b909e470e8149a98ad947684e3661` (2026-12-04), which contains the merged SBOM action pin update.
+- Previous production-ready code commit: `f4a130d4d44363783cd866a664a12142afcb4334`.
+- GitHub Actions evidence for `f4a130d`: workflow run `47312113088` completed with all 10 CI jobs successful; the exact commit also has successful M6–M10, FDSE integration, enterprise validation, Phase VI, supply-chain, secret-scan and production-smoke workflows.
+- Vercel deployment for `f4a130d`: `READY`; the production deployment URL and canonical aliases remain attached to that release.
+- Vercel has rejected the newer `bee3103` deployment with a 24-hour deployment rate-limit response. No deployment for `bee3103` is available yet; production therefore remains on the last READY deployment at `f4a130d`.
+- Production canonical-host and Gate E smoke checks passed for the deployed `f4a130d` release.
 
 ### PR #149 — merged
 
