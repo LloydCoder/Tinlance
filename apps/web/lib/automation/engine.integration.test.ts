@@ -47,14 +47,16 @@ describe("M4 durable workflow persistence", () => {
     const orgB = randomUUID();
     const projectA = randomUUID();
     const projectB = randomUUID();
+    const projectC = randomUUID();
+    const assessmentIdC = randomUUID();
     const userId = randomUUID();
     const leadId = randomUUID();
     const assessmentId = randomUUID();
     createdOrganizations.push(orgA, orgB);
     createdUsers.push(userId);
-    createdProjects.push(projectA, projectB);
+    createdProjects.push(projectA, projectB, projectC);
     createdLeads.push(leadId);
-    createdAssessments.push(assessmentId);
+    createdAssessments.push(assessmentId, assessmentIdC);
 
     await db.$executeRaw(
       Prisma.sql`
@@ -75,7 +77,8 @@ describe("M4 durable workflow persistence", () => {
         INSERT INTO "Project" (id,"organizationId",name,status,"createdAt","updatedAt")
         VALUES
           (${projectA},${orgA},'M4 Project A','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
-          (${projectB},${orgB},'M4 Project B','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+          (${projectB},${orgB},'M4 Project B','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+          (${projectC},${orgA},'M4 Project C','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
       `
     );
     await db.$executeRaw(Prisma.sql`
@@ -89,6 +92,14 @@ describe("M4 durable workflow persistence", () => {
     await db.$executeRaw(Prisma.sql`
       INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version,"updatedAt")
       VALUES (${randomUUID()},${projectA},${orgA},${assessmentId},'FDE','Synthetic objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0',CURRENT_TIMESTAMP)
+    `);
+    await db.$executeRaw(Prisma.sql`
+      INSERT INTO "Assessment" (id,"organizationId","leadId",problem,"desiredOutcome","idempotencyKey","updatedAt")
+      VALUES (${assessmentIdC},${orgA},${leadId},'Synthetic concurrent assessment','Synthetic concurrent outcome',${`m4-assessment-${assessmentIdC}`},CURRENT_TIMESTAMP)
+    `);
+    await db.$executeRaw(Prisma.sql`
+      INSERT INTO "WorkspaceAssessment" (id,"projectId","organizationId","assessmentId",type,objective,scope,methodology,status,"resultStatus","assessorUserId",version,"updatedAt")
+      VALUES (${randomUUID()},${projectC},${orgA},${assessmentIdC},'FDE','Synthetic concurrent objective',${JSON.stringify({target:"synthetic"})}::jsonb,'Synthetic methodology','PLANNED','NOT_ASSESSED',${userId},'1.0',CURRENT_TIMESTAMP)
     `);
 
     const first = await startAutomation({
@@ -111,9 +122,20 @@ describe("M4 durable workflow persistence", () => {
       triggerType: "TEST",
       idempotencyKey: `m4-integration-1-${orgA}`,
       requestId: randomUUID(),
-      input: { scope: { target: "different" } },
+      input: { scope: { target: "synthetic" } },
     });
     expect(duplicate.id).toBe(first.id);
+    await expect(startAutomation({
+      organizationId: orgA,
+      projectId: projectA,
+      assessmentId,
+      playbookSlug: "fde-technical-assessment",
+      actorUserId: userId,
+      triggerType: "TEST",
+      idempotencyKey: `m4-integration-1-${orgA}`,
+      requestId: randomUUID(),
+      input: { scope: { target: "different" } },
+    })).rejects.toThrow("idempotency_key_reused");
 
     await expect(
       startAutomation({
@@ -131,6 +153,14 @@ describe("M4 durable workflow persistence", () => {
 
     const cancelled = await cancelAutomation(first.id, orgA, userId);
     expect(cancelled.status).toBe("CANCELLED");
+    const concurrent = await Promise.allSettled([
+      startAutomation({ organizationId: orgA, projectId: projectC, assessmentId: assessmentIdC, playbookSlug: "fde-technical-assessment", actorUserId: userId, triggerType: "TEST", idempotencyKey: `m4-concurrent-a-${orgA}`, requestId: randomUUID(), input: { scope: { target: "synthetic" } } }),
+      startAutomation({ organizationId: orgA, projectId: projectC, assessmentId: assessmentIdC, playbookSlug: "fde-technical-assessment", actorUserId: userId, triggerType: "TEST", idempotencyKey: `m4-concurrent-b-${orgA}`, requestId: randomUUID(), input: { scope: { target: "synthetic" } } }),
+    ]);
+    expect(concurrent.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(concurrent.filter(result => result.status === "rejected")).toHaveLength(1);
+    const rejected = concurrent.find(result => result.status === "rejected");
+    expect(rejected?.status === "rejected" ? String(rejected.reason) : "").toContain("workflow_already_active_for_project");
   });
 
   it("does not turn customer workflow input into independent remediation verification", async () => {
@@ -205,6 +235,7 @@ describe("M4 durable workflow persistence", () => {
       trigger_type: "TEST",
       initiating_actor_user_id: userId,
       request_id: randomUUID(),
+      request_fingerprint: null,
       current_step: 0,
       state: { verificationEvidenceId: "customer-supplied-evidence", verificationResult: "PASS" },
       result: null,
