@@ -75,6 +75,10 @@ export async function POST(request: Request) {
       }
       if (["paid", "refunded"].includes(invoice.status) && nextStatus === "failed") {
         const failedPaymentId = paymentRows[0]?.id;
+        if (paymentRows[0] && ["SUCCEEDED", "REFUNDED"].includes(paymentRows[0].status)) {
+          await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.failed.stale_event", resourceType: "payment", resourceId: paymentRows[0].id, requestId, metadata: { eventId, reference, invoiceStatus: invoice.status, paymentStatus: paymentRows[0].status } } });
+          return;
+        }
         if (failedPaymentId) await tx.$executeRaw`UPDATE "Payment" SET status='FAILED',"lastProviderEventId"=${eventId},"updatedAt"=NOW() WHERE id=${failedPaymentId} AND status IN ('CREATED','PENDING','FAILED')`;
         await tx.auditEvent.create({ data: { organizationId: invoice.organizationId, action: "paystack.charge.failed.after_terminal_invoice", resourceType: "payment", resourceId: failedPaymentId ?? invoice.id, requestId, metadata: { eventId, reference, invoiceStatus: invoice.status } } });
         return;
