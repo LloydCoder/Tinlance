@@ -62,7 +62,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     mocks.auditCreate.mockResolvedValue({});
     mocks.authorizeAgentPermission.mockResolvedValue({ decision: "ALLOW", reasonCode: "AUTHORIZED" });
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => callback({ $queryRaw: mocks.transactionQueryRaw, $executeRaw: mocks.transactionExecuteRaw, auditEvent: { create: mocks.transactionAuditCreate } }));
-mocks.transactionExecuteRaw.mockResolvedValue(1);
+    mocks.transactionExecuteRaw.mockResolvedValue(1);
   });
 
   it("denies an agent revoked after its bearer token was issued", async () => {
