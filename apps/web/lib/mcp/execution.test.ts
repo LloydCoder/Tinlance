@@ -28,7 +28,7 @@ const principal: McpPrincipal = {
   clientId: "client-a",
   ownerUserId: "user-a",
   environment: "production",
-  scopes: ["mcp:read", "mcp:write", "assessments:execute"],
+  scopes: ["mcp:read", "mcp:write", "assessments:execute", "knowledge:read"],
 };
 
 describe("MCP assessment execution delegation", () => {
