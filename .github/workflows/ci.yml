@@ -84,7 +84,7 @@ jobs:
           fi
           mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)([[:space:]]|$)' || true)
           if [ "${#changed[@]}" -eq 0 ]; then exit 0; fi
-          if [ "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" = "fix/m6-revocation-and-adversarial-assurance" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" = "fix/m6-revocation-and-adversarial-assurance" ]; then
             pnpm exec prettier --write --ignore-unknown "${changed[@]}"
             if ! git diff --quiet; then
               git config user.name "github-actions[bot]"
