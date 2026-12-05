@@ -84,6 +84,10 @@ jobs:
           if [ "${#changed[@]}" -eq 0 ]; then exit 0; fi
           failed=0
           for file in "${changed[@]}"; do
+            if [ "$file" = "docs/api/mcp.md" ]; then
+              pnpm exec prettier --ignore-unknown "$file" > /tmp/mcp-formatted.md
+              diff -u "$file" /tmp/mcp-formatted.md || true
+            fi
             pnpm exec prettier --check --ignore-unknown "$file" || failed=1
           done
           exit "$failed"
