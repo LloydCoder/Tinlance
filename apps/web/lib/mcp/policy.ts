@@ -42,7 +42,7 @@ export async function authorizeMcpTool(input: { principal: McpPrincipal; tool: M
   const toolAllowed = allowedTools.includes(tool.toolId);
   const environmentAllowed = tool.allowedEnvironments.includes(principal.environment);
   let decision: McpDecision = "ALLOW"; let reason = "authorized"; const workspace = null;
-  if (!agent || agent.status !== "ACTIVE" || agent.revokedAt || !agent.expiresAt || agent.expiresAt <= new Date() || agent.organizationId !== principal.organizationId || agent.ownerUserId !== principal.ownerUserId || agent.clientId !== principal.clientId) { decision = "DENY"; reason = "agent_identity_invalid"; }
+  if (!agent || agent.status !== "ACTIVE" || agent.revokedAt || !agent.expiresAt || agent.expiresAt <= new Date() || agent.organizationId !== principal.organizationId || agent.ownerUserId !== principal.ownerUserId || agent.clientId !== principal.clientId || agent.environment !== principal.environment) { decision = "DENY"; reason = "agent_identity_invalid"; }
   else if (!toolAllowed) { decision = "DENY"; reason = "tool_not_granted"; }
   else if (!scopeAllowed) { decision = "DENY"; reason = "scope_denied"; }
   else if (!environmentAllowed) { decision = "DENY"; reason = "environment_denied"; }
