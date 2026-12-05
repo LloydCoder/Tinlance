@@ -58,9 +58,49 @@ function buildServer(authInfo?: AuthInfo) {
 const handler = createMcpHandler(({ authInfo }) => buildServer(authInfo), { legacy: "reject", responseMode: "json" });
 const bearerGate = requireBearerAuth({ verifier: { verifyAccessToken: verifyMcpAccessToken }, requiredScopes: [REQUIRED_SCOPE], resourceMetadataUrl: process.env.MCP_RESOURCE_METADATA_URL });
 
+function oversizedRequestResponse() {
+  return new Response(JSON.stringify({ code: "REQUEST_TOO_LARGE", title: "MCP request exceeds the gateway limit" }), {
+    status: 413,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+async function enforceRequestBodyLimit(request: Request): Promise<Request | Response> {
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 512 * 1024) return oversizedRequestResponse();
+  if (!request.body) return request;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    totalBytes += chunk.value.byteLength;
+    if (totalBytes > 512 * 1024) {
+      await reader.cancel();
+      return oversizedRequestResponse();
+    }
+    chunks.push(chunk.value);
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+  headers.delete("transfer-encoding");
+  return new Request(request, { body, headers });
+}
+
 export async function handleMcp(request: Request) {
   if (request.method !== "POST") return new Response(JSON.stringify({ code: "METHOD_NOT_ALLOWED", title: "MCP uses POST Streamable HTTP requests" }), { status: 405, headers: { "content-type": "application/json", allow: "POST", "cache-control": "no-store" } });
-  const contentLength = Number(request.headers.get("content-length") ?? "0"); if (Number.isFinite(contentLength) && contentLength > 512 * 1024) return new Response(JSON.stringify({ code: "REQUEST_TOO_LARGE", title: "MCP request exceeds the gateway limit" }), { status: 413, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  const boundedRequest = await enforceRequestBodyLimit(request); if (boundedRequest instanceof Response) return boundedRequest; request = boundedRequest;
   if (process.env.NODE_ENV === "production" && new URL(request.url).protocol !== "https:") return new Response(JSON.stringify({ code: "HTTPS_REQUIRED", title: "MCP requires HTTPS" }), { status: 400, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const configuredOrigins = (process.env.MCP_ALLOWED_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean); const origin = request.headers.get("origin"); if (origin && (!configuredOrigins.length || !configuredOrigins.includes(origin))) return new Response(JSON.stringify({ code: "ORIGIN_DENIED", title: "Origin is not allowed" }), { status: 403, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const auth = await bearerGate(request); if (auth instanceof Response) return auth; const requestId = getRequestId(request); const extra = auth.extra as Record<string, unknown> | undefined; if (!Array.isArray(extra?.allowedTools)) return new Response(JSON.stringify({ error: "invalid_agent_policy", requestId }), { status: 403, headers: { "content-type": "application/json", "cache-control": "no-store", "x-request-id": requestId } }); return handler.fetch(request, { authInfo: auth });
