@@ -213,7 +213,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
       resourceId: "project-a",
     }]);
 
-    await expect(consumeApproval({ principal, tool: approvalTool, args, approvalId: "approval-a", requestId: "req-missing-approver" })).rejects.toThrow("approval_self_approval_forbidden");
+    await expect(consumeApproval({ principal, tool: approvalTool, args, approvalId: "approval-a", requestId: "req-missing-approver" })).rejects.toThrow("approval_not_independently_approved");
     expect(mocks.transactionExecuteRaw).not.toHaveBeenCalled();
   });
 
