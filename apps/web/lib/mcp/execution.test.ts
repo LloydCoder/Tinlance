@@ -46,6 +46,39 @@ describe("MCP assessment execution delegation", () => {
     mocks.startAutomation.mockResolvedValue({ id: "run-a", status: "RUNNING" });
   });
 
+  it("dispatches knowledge search through the governed M10 retrieval service", async () => {
+    const knowledgeTool = listMcpTools().find((candidate) => candidate.name === "tinlance.knowledge.search")!;
+    mocks.retrieveKnowledge.mockResolvedValue({ results: [{ documentId: "doc-a", title: "Approved runbook" }] });
+
+    const result = await executeMcpTool({
+      principal,
+      tool: knowledgeTool,
+      args: {
+        query: "approved deployment runbook",
+        collectionId: "collection-a",
+        projectId: "project-a",
+        assessmentId: "assessment-a",
+        limit: 7,
+      },
+      requestId: "request-knowledge",
+    });
+
+    expect(result).toEqual({ results: [{ documentId: "doc-a", title: "Approved runbook" }] });
+    expect(mocks.retrieveKnowledge).toHaveBeenCalledWith(expect.objectContaining({
+      principalId: "agent-a",
+      principalType: "AI_AGENT",
+      organizationId: "org-a",
+      agentId: "agent-a",
+      requestId: "request-knowledge",
+      query: "approved deployment runbook",
+      collectionId: "collection-a",
+      projectId: "project-a",
+      assessmentId: "assessment-a",
+      maxResults: 7,
+    }));
+    expect(mocks.startAutomation).not.toHaveBeenCalled();
+  });
+
   it("dispatches through the canonical seeded FDE technical-assessment playbook", async () => {
     const result = await executeMcpTool({
       principal,
