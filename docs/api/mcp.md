@@ -61,15 +61,15 @@ Production tools are statically registered in `apps/web/lib/mcp/registry.ts`. Th
 
 Current enabled customer tools:
 
-| Tool | Risk | Required scopes | Approval |
-|---|---|---|---|
-| `tinlance.projects.list` | READ | `mcp:read`, `projects:read` | No |
-| `tinlance.projects.get` | READ | `mcp:read`, `projects:read` | No |
-| `tinlance.assessments.get` | READ | `mcp:read`, `assessments:read` | No |
-| `tinlance.findings.list` | READ | `mcp:read`, `findings:read` | No |
-| `tinlance.reports.get` | READ | `mcp:read`, `reports:read` | No |
-| `tinlance.remediation.list` | READ | `mcp:read`, `remediation:read` | No |
-| `tinlance.assessments.execute` | ANALYZE | `mcp:write`, `assessments:execute` | **Yes** |
+| Tool                           | Risk    | Required scopes                    | Approval |
+| ------------------------------ | ------- | ---------------------------------- | -------- |
+| `tinlance.projects.list`       | READ    | `mcp:read`, `projects:read`        | No       |
+| `tinlance.projects.get`        | READ    | `mcp:read`, `projects:read`        | No       |
+| `tinlance.assessments.get`     | READ    | `mcp:read`, `assessments:read`     | No       |
+| `tinlance.findings.list`      | READ    | `mcp:read`, `findings:read`        | No       |
+| `tinlance.reports.get`         | READ    | `mcp:read`, `reports:read`         | No       |
+| `tinlance.remediation.list`    | READ    | `mcp:read`, `remediation:read`     | No       |
+| `tinlance.assessments.execute` | ANALYZE | `mcp:write`, `assessments:execute` | **Yes**  |
 
 No public/customer MCP tool provides direct SQL, shell execution, arbitrary HTTP fetching, provider credentials, deployment control, permission administration or destructive deletion.
 
