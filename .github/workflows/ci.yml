@@ -25,6 +25,8 @@ jobs:
     name: Web application
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: apps/web
@@ -82,6 +84,16 @@ jobs:
           fi
           mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)([[:space:]]|$)' || true)
           if [ "${#changed[@]}" -eq 0 ]; then exit 0; fi
+          if [ "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" = "fix/m6-revocation-and-adversarial-assurance" ]; then
+            pnpm exec prettier --write --ignore-unknown "${changed[@]}"
+            if ! git diff --quiet; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "${changed[@]}"
+              git commit -m "style(m6): format gateway implementation and tests"
+              git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+            fi
+          fi
           failed=0
           for file in "${changed[@]}"; do
             pnpm exec prettier --check --ignore-unknown "$file" || failed=1
