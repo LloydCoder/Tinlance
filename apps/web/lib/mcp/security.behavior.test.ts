@@ -152,6 +152,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: "reviewer-b",
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
@@ -174,10 +175,53 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     }));
   });
 
+  it("rejects an approval whose original requester no longer owns the agent", async () => {
+    const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
+    mocks.transactionQueryRaw.mockResolvedValue([{
+      id: "approval-a",
+      requestedByUserId: "former-owner",
+      approvedByUserId: "reviewer-b",
+      status: "APPROVED",
+      expiresAt: new Date(Date.now() + 60_000),
+      consumedAt: null,
+      parameterHash: parameterHash(args),
+      agentId: principal.agentId,
+      organizationId: principal.organizationId,
+      toolId: approvalTool.toolId,
+      toolVersion: approvalTool.version,
+      resourceId: "project-a",
+    }]);
+
+    await expect(consumeApproval({ principal, tool: approvalTool, args, approvalId: "approval-a", requestId: "req-owner-change" })).rejects.toThrow("approval_binding_mismatch");
+    expect(mocks.transactionExecuteRaw).not.toHaveBeenCalled();
+  });
+
+  it("rejects an approved status without an approver identity", async () => {
+    const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
+    mocks.transactionQueryRaw.mockResolvedValue([{
+      id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
+      approvedByUserId: null,
+      status: "APPROVED",
+      expiresAt: new Date(Date.now() + 60_000),
+      consumedAt: null,
+      parameterHash: parameterHash(args),
+      agentId: principal.agentId,
+      organizationId: principal.organizationId,
+      toolId: approvalTool.toolId,
+      toolVersion: approvalTool.version,
+      resourceId: "project-a",
+    }]);
+
+    await expect(consumeApproval({ principal, tool: approvalTool, args, approvalId: "approval-a", requestId: "req-missing-approver" })).rejects.toThrow("approval_self_approval_forbidden");
+    expect(mocks.transactionExecuteRaw).not.toHaveBeenCalled();
+  });
+
   it("rejects self-approved actions without consuming the approval", async () => {
     const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: principal.ownerUserId,
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
@@ -203,6 +247,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: "reviewer-b",
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
@@ -223,9 +268,11 @@ describe("MCP authorization behavior under live agent-state changes", () => {
   it.each([
     ["changed parameters", { parameterHash: "0".repeat(64) }, { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" }],
     ["changed resource", { resourceId: "project-b" }, { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" }],
+    ["changed requester", { requestedByUserId: "user-b" }, { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" }],
   ])("rejects approval reuse with %s", async (_scenario, override, args) => {
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: "reviewer-b",
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
@@ -247,6 +294,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: "reviewer-b",
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
@@ -268,6 +316,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     const args = { projectId: "project-a", assessmentId: "assessment-a", idempotencyKey: "mcp-idempotency-123" };
     mocks.transactionQueryRaw.mockResolvedValue([{
       id: "approval-a",
+      requestedByUserId: principal.ownerUserId,
       approvedByUserId: "reviewer-b",
       status: "APPROVED",
       expiresAt: new Date(Date.now() + 60_000),
