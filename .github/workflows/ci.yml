@@ -80,7 +80,7 @@ jobs:
             base="${{ github.event.before }}"
             head="${{ github.sha }}"
           fi
-          mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)
+          mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)([[:space:]]|$)' || true)
           if [ "${#changed[@]}" -eq 0 ]; then exit 0; fi
           failed=0
           for file in "${changed[@]}"; do
