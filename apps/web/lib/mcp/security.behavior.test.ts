@@ -86,6 +86,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     ["tenant substitution", { organizationId: "org-b" }],
     ["owner substitution", { ownerUserId: "user-b" }],
     ["client substitution", { clientId: "client-b" }],
+    ["environment substitution", { environment: "development" }],
     ["inactive agent", { status: "SUSPENDED" }],
   ])("denies %s using persisted agent identity", async (_scenario, override) => {
     mocks.queryRaw.mockResolvedValue([activeAgent(override)]);
