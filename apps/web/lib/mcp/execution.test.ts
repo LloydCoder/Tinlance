@@ -6,8 +6,12 @@ const mocks = vi.hoisted(() => ({
   retrieveKnowledge: vi.fn(),
 }));
 
-vi.mock("@/lib/automation/engine", () => ({ startAutomation: mocks.startAutomation }));
-vi.mock("@/lib/db", () => ({ db: { workspaceAssessment: { findFirst: mocks.findFirst } } }));
+vi.mock("@/lib/automation/engine", () => ({
+  startAutomation: mocks.startAutomation,
+}));
+vi.mock("@/lib/db", () => ({
+  db: { workspaceAssessment: { findFirst: mocks.findFirst } },
+}));
 vi.mock("@/lib/mcp/data", () => ({
   getAssessment: vi.fn(),
   getProject: vi.fn(),
@@ -16,7 +20,9 @@ vi.mock("@/lib/mcp/data", () => ({
   listProjects: vi.fn(),
   listRemediation: vi.fn(),
 }));
-vi.mock("@/lib/knowledge", () => ({ retrieveKnowledge: mocks.retrieveKnowledge }));
+vi.mock("@/lib/knowledge", () => ({
+  retrieveKnowledge: mocks.retrieveKnowledge,
+}));
 
 import { executeMcpTool } from "@/lib/mcp/execution";
 import { listMcpTools } from "@/lib/mcp/registry";
@@ -32,7 +38,9 @@ const principal: McpPrincipal = {
 };
 
 describe("MCP assessment execution delegation", () => {
-  const tool = listMcpTools().find((candidate) => candidate.name === "tinlance.assessments.execute")!;
+  const tool = listMcpTools().find(
+    (candidate) => candidate.name === "tinlance.assessments.execute",
+  )!;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,8 +55,12 @@ describe("MCP assessment execution delegation", () => {
   });
 
   it("dispatches knowledge search through the governed M10 retrieval service", async () => {
-    const knowledgeTool = listMcpTools().find((candidate) => candidate.name === "tinlance.knowledge.search")!;
-    mocks.retrieveKnowledge.mockResolvedValue({ results: [{ documentId: "doc-a", title: "Approved runbook" }] });
+    const knowledgeTool = listMcpTools().find(
+      (candidate) => candidate.name === "tinlance.knowledge.search",
+    )!;
+    mocks.retrieveKnowledge.mockResolvedValue({
+      results: [{ documentId: "doc-a", title: "Approved runbook" }],
+    });
 
     const result = await executeMcpTool({
       principal,
@@ -63,19 +75,23 @@ describe("MCP assessment execution delegation", () => {
       requestId: "request-knowledge",
     });
 
-    expect(result).toEqual({ results: [{ documentId: "doc-a", title: "Approved runbook" }] });
-    expect(mocks.retrieveKnowledge).toHaveBeenCalledWith(expect.objectContaining({
-      principalId: "agent-a",
-      principalType: "AI_AGENT",
-      organizationId: "org-a",
-      agentId: "agent-a",
-      requestId: "request-knowledge",
-      query: "approved deployment runbook",
-      collectionId: "collection-a",
-      projectId: "project-a",
-      assessmentId: "assessment-a",
-      maxResults: 7,
-    }));
+    expect(result).toEqual({
+      results: [{ documentId: "doc-a", title: "Approved runbook" }],
+    });
+    expect(mocks.retrieveKnowledge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        principalId: "agent-a",
+        principalType: "AI_AGENT",
+        organizationId: "org-a",
+        agentId: "agent-a",
+        requestId: "request-knowledge",
+        query: "approved deployment runbook",
+        collectionId: "collection-a",
+        projectId: "project-a",
+        assessmentId: "assessment-a",
+        maxResults: 7,
+      }),
+    );
     expect(mocks.startAutomation).not.toHaveBeenCalled();
   });
 
@@ -83,32 +99,48 @@ describe("MCP assessment execution delegation", () => {
     const result = await executeMcpTool({
       principal,
       tool,
-      args: { projectId: "project-a", assessmentId: "workspace-assessment-a", idempotencyKey: "mcp-idempotency-123" },
+      args: {
+        projectId: "project-a",
+        assessmentId: "workspace-assessment-a",
+        idempotencyKey: "mcp-idempotency-123",
+      },
       requestId: "request-a",
     });
 
-    expect(result).toEqual({ workflowRunId: "run-a", status: "RUNNING", assessmentId: "workspace-assessment-a" });
-    expect(mocks.startAutomation).toHaveBeenCalledWith(expect.objectContaining({
-      organizationId: "org-a",
-      projectId: "project-a",
-      assessmentId: "assessment-a",
-      playbookSlug: "fde-technical-assessment",
-      actorUserId: "user-a",
-      triggerType: "MCP",
-      idempotencyKey: "m9-agent:agent-a:mcp-idempotency-123",
-      requestId: "request-a",
-    }));
+    expect(result).toEqual({
+      workflowRunId: "run-a",
+      status: "RUNNING",
+      assessmentId: "workspace-assessment-a",
+    });
+    expect(mocks.startAutomation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org-a",
+        projectId: "project-a",
+        assessmentId: "assessment-a",
+        playbookSlug: "fde-technical-assessment",
+        actorUserId: "user-a",
+        triggerType: "MCP",
+        idempotencyKey: "m9-agent:agent-a:mcp-idempotency-123",
+        requestId: "request-a",
+      }),
+    );
   });
 
   it("does not dispatch when the assessment is outside the authenticated tenant/project", async () => {
     mocks.findFirst.mockResolvedValue(null);
 
-    await expect(executeMcpTool({
-      principal,
-      tool,
-      args: { projectId: "project-b", assessmentId: "assessment-b", idempotencyKey: "mcp-idempotency-456" },
-      requestId: "request-b",
-    })).rejects.toThrow("assessment_not_found");
+    await expect(
+      executeMcpTool({
+        principal,
+        tool,
+        args: {
+          projectId: "project-b",
+          assessmentId: "assessment-b",
+          idempotencyKey: "mcp-idempotency-456",
+        },
+        requestId: "request-b",
+      }),
+    ).rejects.toThrow("assessment_not_found");
 
     expect(mocks.startAutomation).not.toHaveBeenCalled();
   });
@@ -122,12 +154,18 @@ describe("MCP assessment execution delegation", () => {
       status: "COMPLETED",
     });
 
-    await expect(executeMcpTool({
-      principal,
-      tool,
-      args: { projectId: "project-a", assessmentId: "workspace-assessment-a", idempotencyKey: "mcp-idempotency-789" },
-      requestId: "request-c",
-    })).rejects.toThrow("assessment_already_completed");
+    await expect(
+      executeMcpTool({
+        principal,
+        tool,
+        args: {
+          projectId: "project-a",
+          assessmentId: "workspace-assessment-a",
+          idempotencyKey: "mcp-idempotency-789",
+        },
+        requestId: "request-c",
+      }),
+    ).rejects.toThrow("assessment_already_completed");
 
     expect(mocks.startAutomation).not.toHaveBeenCalled();
   });

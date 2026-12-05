@@ -66,7 +66,7 @@ Current enabled customer tools:
 | `tinlance.projects.list`       | READ    | `mcp:read`, `projects:read`        | No       |
 | `tinlance.projects.get`        | READ    | `mcp:read`, `projects:read`        | No       |
 | `tinlance.assessments.get`     | READ    | `mcp:read`, `assessments:read`     | No       |
-| `tinlance.findings.list`      | READ    | `mcp:read`, `findings:read`        | No       |
+| `tinlance.findings.list`       | READ    | `mcp:read`, `findings:read`        | No       |
 | `tinlance.reports.get`         | READ    | `mcp:read`, `reports:read`         | No       |
 | `tinlance.remediation.list`    | READ    | `mcp:read`, `remediation:read`     | No       |
 | `tinlance.knowledge.search`    | READ    | `mcp:read`, `knowledge:read`       | No       |

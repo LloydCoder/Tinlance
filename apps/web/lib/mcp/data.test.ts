@@ -41,7 +41,9 @@ describe("MCP customer data tenant isolation", () => {
   });
 
   it("scopes assessment lookup by the authenticated organization", async () => {
-    await expect(getAssessment("org-a", "assessment-from-org-b")).resolves.toBeNull();
+    await expect(
+      getAssessment("org-a", "assessment-from-org-b"),
+    ).resolves.toBeNull();
     expectTenantPredicate("org-a");
   });
 
@@ -74,7 +76,9 @@ describe("MCP customer data tenant isolation", () => {
   });
 
   it("rejects malformed pagination cursors without querying customer data", async () => {
-    await expect(listProjects("org-a", 25, "not-a-valid-cursor")).resolves.toMatchObject({
+    await expect(
+      listProjects("org-a", 25, "not-a-valid-cursor"),
+    ).resolves.toMatchObject({
       invalidCursor: true,
       data: [],
     });
