@@ -80,7 +80,7 @@ export async function POST(request: Request) {
           },
         },
       });
-    });;
+    });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -88,7 +88,15 @@ export async function POST(request: Request) {
         (error.code === "P2010" &&
           (error.meta as { code?: string } | undefined)?.code === "23505"))
     )
-      return json({ code: "CONFLICT", detail: "Agent clientId or credential already exists", requestId }, 409, requestId);
+      return json(
+        {
+          code: "CONFLICT",
+          detail: "Agent clientId or credential already exists",
+          requestId,
+        },
+        409,
+        requestId,
+      );
     throw error;
   }
   return new Response(
