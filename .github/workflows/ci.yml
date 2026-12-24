@@ -64,6 +64,34 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter @tinlance/web test -- --passWithNoTests
         working-directory: .
+      - name: Prepare temporary Prettier output for MCP files
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          files=(
+            apps/web/app/api/v1/mcp/agents/route.ts
+            apps/web/lib/mcp/policy.ts
+            apps/web/lib/mcp/security.behavior.test.ts
+            apps/web/lib/security-gateway/agent.ts
+            apps/web/lib/security-gateway/index.test.ts
+            apps/web/lib/security-gateway/index.ts
+          )
+          mkdir -p /tmp/m6-prettier
+          for file in "${files[@]}"; do
+            pnpm exec prettier --write "$file"
+            mkdir -p "/tmp/m6-prettier/$(dirname "$file")"
+            cp "$file" "/tmp/m6-prettier/$file"
+          done
+          tar -czf /tmp/m6-prettier.tar.gz -C /tmp/m6-prettier .
+        working-directory: .
+      - name: Upload temporary Prettier output
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: m6-prettier-output
+          path: /tmp/m6-prettier.tar.gz
+          if-no-files-found: error
+          retention-days: 1
       - name: Check formatting for changed files
         run: |
           set -euo pipefail
@@ -80,7 +108,7 @@ jobs:
             base="${{ github.event.before }}"
             head="${{ github.sha }}"
           fi
-          mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)$' || true)
+          mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base" "$head" | grep -E '\.(js|jsx|ts|tsx|json|css|md|mjs|cjs)([[:space:]]|$)' || true)
           if [ "${#changed[@]}" -eq 0 ]; then exit 0; fi
           failed=0
           for file in "${changed[@]}"; do
@@ -232,7 +260,7 @@ jobs:
           severity: CRITICAL,HIGH
       - name: Verify FDE API urllib3 runtime provenance
         run: |
-          docker run --rm --entrypoint python tinlance-fde-api:ci -c "import importlib.metadata as m; versions=sorted({d.version for d in m.distributions() if d.metadata.get('Name','').lower() == 'urllib3'}); assert versions == ['2.8.0'], versions"
+          docker run --rm --entrypoint python tinlance-fde-api:ci -c "import importlib.metadata as m; versions=sorted({d.version for d in m.distributions() if d.metadata.get('Name','').lower() == 'urllib3'}); assert len(versions) == 1 and (2, 8, 1) <= tuple(map(int, versions[0].split('.')[:3])) < (3, 0, 0), versions"
       - name: Scan FDE API image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:

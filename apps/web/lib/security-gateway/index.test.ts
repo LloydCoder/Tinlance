@@ -33,6 +33,20 @@ describe("M7 security gateway invariants", () => {
   });
 
 
+  it("classifies customer-confidential agent execution as high risk and requires approval", () => {
+    const result = evaluateSecurity({
+      principal,
+      action: "tinlance.assessments.execute",
+      resourceType: "McpTool",
+      dataClassification: "CUSTOMER_CONFIDENTIAL",
+      requestedRisk: "MEDIUM",
+    });
+
+    expect(result.risk.level).toBe("HIGH");
+    expect(result.decision).toBe("REQUIRE_APPROVAL");
+    expect(result.approvalRequired).toBe(true);
+  });
+
   it("does not let a caller-supplied LOW risk downgrade a destructive action", () => {
     const result = evaluateSecurity({ principal, action: "evidence.delete", resourceType: "Evidence", requestedRisk: "LOW" });
     expect(result.decision).toBe("REQUIRE_APPROVAL");

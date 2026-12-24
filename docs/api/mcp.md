@@ -53,7 +53,7 @@ Every managed agent has:
 - expiry
 - last-use timestamp
 
-Agent grants are stored separately from M5 API credentials. The authenticated agent is revalidated against its organization and owner membership on every invocation.
+Agent grants are stored separately from M5 API credentials. The authenticated agent is revalidated against its organization, owner, client, environment, active status, revocation timestamp and persisted credential expiry at every tool authorization decision; token verification alone is not treated as a durable authorization grant.
 
 ## Tool registry
 
@@ -61,15 +61,16 @@ Production tools are statically registered in `apps/web/lib/mcp/registry.ts`. Th
 
 Current enabled customer tools:
 
-| Tool | Risk | Required scopes | Approval |
-|---|---|---|---|
-| `tinlance.projects.list` | READ | `mcp:read`, `projects:read` | No |
-| `tinlance.projects.get` | READ | `mcp:read`, `projects:read` | No |
-| `tinlance.assessments.get` | READ | `mcp:read`, `assessments:read` | No |
-| `tinlance.findings.list` | READ | `mcp:read`, `findings:read` | No |
-| `tinlance.reports.get` | READ | `mcp:read`, `reports:read` | No |
-| `tinlance.remediation.list` | READ | `mcp:read`, `remediation:read` | No |
-| `tinlance.assessments.execute` | ANALYZE | `mcp:write`, `assessments:execute` | **Yes** |
+| Tool                           | Risk    | Required scopes                    | Approval |
+| ------------------------------ | ------- | ---------------------------------- | -------- |
+| `tinlance.projects.list`       | READ    | `mcp:read`, `projects:read`        | No       |
+| `tinlance.projects.get`        | READ    | `mcp:read`, `projects:read`        | No       |
+| `tinlance.assessments.get`     | READ    | `mcp:read`, `assessments:read`     | No       |
+| `tinlance.findings.list`       | READ    | `mcp:read`, `findings:read`        | No       |
+| `tinlance.reports.get`         | READ    | `mcp:read`, `reports:read`         | No       |
+| `tinlance.remediation.list`    | READ    | `mcp:read`, `remediation:read`     | No       |
+| `tinlance.knowledge.search`    | READ    | `mcp:read`, `knowledge:read`       | No       |
+| `tinlance.assessments.execute` | ANALYZE | `mcp:write`, `assessments:execute` | **Yes**  |
 
 No public/customer MCP tool provides direct SQL, shell execution, arbitrary HTTP fetching, provider credentials, deployment control, permission administration or destructive deletion.
 
@@ -94,9 +95,9 @@ Cross-tenant resources return the same safe `NOT_FOUND` shape as genuinely absen
 
 `tinlance.assessments.execute` requires an approval record. The approval is bound to organization, agent, requester, tool ID/version, target resource and a SHA-256 digest of the exact action parameters.
 
-Approvals expire after 15 minutes, cannot be self-approved, and are atomically consumed before execution. A changed parameter set cannot reuse the approval.
+Approvals expire after 15 minutes, cannot be self-approved, and are atomically consumed before execution. Consumption rechecks the original requester against the agent's current owner, so an approval cannot transfer when ownership changes. A changed parameter set, resource, tool version or requester cannot reuse the approval.
 
-Approval records and decisions are written to the existing `AuditEvent` ledger.
+Approval creation and its `MCP_APPROVAL_REQUESTED` audit event commit in one database transaction. Approval consumption and its audit event are also transactional; the approval is bound to the exact action and consumed once.
 
 ## FDE integration
 
@@ -124,7 +125,7 @@ Access tokens, API keys, passwords, approval secrets and raw customer evidence a
 
 ## Revocation
 
-Agents can be revoked from the Tinlance API control plane. Revocation is checked at authentication time, so a revoked credential cannot establish a new MCP request.
+Agents can be revoked from the Tinlance API control plane. Revocation is checked both when credentials are verified and again against persisted agent state at every tool authorization decision. A token issued before revocation therefore cannot continue invoking tools. Persisted expiry, suspension, owner/client/organization substitution and environment substitution are also denied before permission evaluation.
 
 ## Versioning
 
