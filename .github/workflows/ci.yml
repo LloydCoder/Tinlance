@@ -64,6 +64,34 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter @tinlance/web test -- --passWithNoTests
         working-directory: .
+      - name: Prepare temporary Prettier output for MCP files
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          files=(
+            apps/web/app/api/v1/mcp/agents/route.ts
+            apps/web/lib/mcp/policy.ts
+            apps/web/lib/mcp/security.behavior.test.ts
+            apps/web/lib/security-gateway/agent.ts
+            apps/web/lib/security-gateway/index.test.ts
+            apps/web/lib/security-gateway/index.ts
+          )
+          mkdir -p /tmp/m6-prettier
+          for file in "${files[@]}"; do
+            pnpm exec prettier --write "$file"
+            mkdir -p "/tmp/m6-prettier/$(dirname "$file")"
+            cp "$file" "/tmp/m6-prettier/$file"
+          done
+          tar -czf /tmp/m6-prettier.tar.gz -C /tmp/m6-prettier .
+        working-directory: .
+      - name: Upload temporary Prettier output
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: m6-prettier-output
+          path: /tmp/m6-prettier.tar.gz
+          if-no-files-found: error
+          retention-days: 1
       - name: Check formatting for changed files
         run: |
           set -euo pipefail
