@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   createMcpHandler,
   McpServer,
@@ -40,6 +40,11 @@ type AuthorizationResult =
       requestId: string;
     }
   | { error: McpResult };
+
+function mcpRateLimitKey(request: Request) {
+  const clientIp = request.headers.get("x-real-ip")?.trim() || "unknown";
+  return createHash("sha256").update(clientIp).digest("hex").slice(0, 32);
+}
 
 function textResult(value: unknown, isError = false) {
   const serialized = JSON.stringify(sanitizeOutput(value));
@@ -601,9 +606,6 @@ export async function handleMcp(request: Request) {
         },
       },
     );
-  const boundedRequest = await enforceRequestBodyLimit(request);
-  if (boundedRequest instanceof Response) return boundedRequest;
-  request = boundedRequest;
   if (
     process.env.NODE_ENV === "production" &&
     new URL(request.url).protocol !== "https:"
@@ -637,9 +639,35 @@ export async function handleMcp(request: Request) {
         },
       },
     );
+  const requestId = getRequestId(request);
+  const preAuthRate = await enforcePublicRateLimit(
+    `mcp:preauth:${mcpRateLimitKey(request)}`,
+    "mcp",
+  );
+  if (!preAuthRate.allowed)
+    return new Response(
+      JSON.stringify({
+        code: "RATE_LIMITED",
+        title: "MCP request rate limit exceeded",
+        requestId,
+      }),
+      {
+        status: 429,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "retry-after": String(preAuthRate.retryAfter),
+          "x-ratelimit-limit": String(preAuthRate.limit),
+          "x-ratelimit-remaining": String(preAuthRate.remaining),
+          "x-request-id": requestId,
+        },
+      },
+    );
+  const boundedRequest = await enforceRequestBodyLimit(request);
+  if (boundedRequest instanceof Response) return boundedRequest;
+  request = boundedRequest;
   const auth = await bearerGate(request);
   if (auth instanceof Response) return auth;
-  const requestId = getRequestId(request);
   const extra = auth.extra as Record<string, unknown> | undefined;
   if (!Array.isArray(extra?.allowedTools))
     return new Response(
