@@ -104,6 +104,24 @@ export async function authorizeMcpTool(input: {
   let decision: McpDecision = "ALLOW";
   let reason = "authorized";
   const workspace = null;
+  const ownerMembership = agent
+    ? await db.member.findUnique({
+        where: {
+          organizationId_userId: {
+            organizationId: agent.organizationId,
+            userId: agent.ownerUserId,
+          },
+        },
+        select: {
+          id: true,
+          user: { select: { banned: true, banExpires: true } },
+        },
+      })
+    : null;
+  const ownerIsCurrentlyBanned =
+    ownerMembership?.user.banned === true &&
+    (!ownerMembership.user.banExpires ||
+      ownerMembership.user.banExpires > new Date());
   if (
     !agent ||
     agent.status !== "ACTIVE" ||
@@ -117,6 +135,9 @@ export async function authorizeMcpTool(input: {
   ) {
     decision = "DENY";
     reason = "agent_identity_invalid";
+  } else if (!ownerMembership || ownerIsCurrentlyBanned) {
+    decision = "DENY";
+    reason = "agent_owner_inactive";
   } else if (!toolAllowed) {
     decision = "DENY";
     reason = "tool_not_granted";
