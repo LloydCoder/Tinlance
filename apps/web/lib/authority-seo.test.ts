@@ -9,6 +9,8 @@ import { metadata as notFoundMetadata } from "../app/not-found";
 import { metadata as researchArticleMetadata } from "../app/research/threatfade-quic-c2-detection/page";
 import { LeadForm } from "../components/lead-form";
 import { metadata as resourcesMetadata } from "../app/resources/page";
+import { metadata as trustCenterMetadata } from "../app/trust-center/page";
+import { metadata as vulnerabilityDisclosureMetadata } from "../app/vulnerability-disclosure/page";
 import { metadata as careersMetadata } from "../app/careers/page";
 import { metadata as changelogMetadata } from "../app/changelog/page";
 import { metadata as pressMetadata } from "../app/press/page";
@@ -62,6 +64,9 @@ describe("technical SEO and crawler access contract", () => {
       "/research",
       "/research/threatfade-quic-c2-detection",
       "/guides",
+      "/resources",
+      "/trust-center",
+      "/vulnerability-disclosure",
       "/documentation",
       "/insights/building-production-ai-systems",
       "/assessment",
@@ -85,7 +90,6 @@ describe("technical SEO and crawler access contract", () => {
       "/changelog",
       "/press",
       "/roadmap",
-      "/resources",
     ]) {
       expect(urls.some((url) => url.includes(path))).toBe(false);
     }
@@ -117,7 +121,6 @@ describe("technical SEO and crawler access contract", () => {
       changelogMetadata,
       pressMetadata,
       roadmapMetadata,
-      resourcesMetadata,
     ]) {
       expect(metadata.robots).toMatchObject({ index: false });
     }
@@ -126,6 +129,9 @@ describe("technical SEO and crawler access contract", () => {
   it("assigns self-referencing canonical URLs to public landing pages", () => {
     expect(homeMetadata.alternates?.canonical).toBe("/");
     expect(resourcesMetadata.alternates?.canonical).toBe("/resources");
+    expect(trustCenterMetadata.alternates?.canonical).toBe("/trust-center");
+    expect(vulnerabilityDisclosureMetadata.alternates?.canonical).toBe("/vulnerability-disclosure");
+    expect(resourcesMetadata.robots).toMatchObject({ index: true, follow: true });
     expect(contactMetadata.alternates?.canonical).toBe("/contact");
     expect(industriesMetadata.alternates?.canonical).toBe("/industries");
     expect(apiDocsMetadata.alternates?.canonical).toBe("/docs/api");
@@ -166,6 +172,7 @@ describe("technical SEO and crawler access contract", () => {
     );
     expect(markup).toMatch(/<form[^>]*method="post"/i);
     expect(markup).toContain('name="csrfToken"');
+    expect(markup).not.toMatch(/novalidate/i);
   });
 
   it("uses the canonical www host in service metadata", async () => {
