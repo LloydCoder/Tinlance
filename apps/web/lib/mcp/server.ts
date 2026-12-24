@@ -144,7 +144,7 @@ async function authorize(
     toolId: tool.toolId,
     dataClassification: tool.dataClassification,
     requestedRisk: m7Risk(tool),
-    approvalPresent: approvalId !== null,
+    approvalPresent: false,
     context: { tenantId: principal.organizationId },
   };
   const security = await enforcePersistedSecurity({
