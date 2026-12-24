@@ -9,6 +9,7 @@ import { metadata as notFoundMetadata } from "../app/not-found";
 import { metadata as researchArticleMetadata } from "../app/research/threatfade-quic-c2-detection/page";
 import { LeadForm } from "../components/lead-form";
 import { SiteHeader } from "../components/site-header";
+import { GET as llmsGet } from "../app/llms.txt/route";
 import { metadata as resourcesMetadata } from "../app/resources/page";
 vi.mock("../components/mobile-nav", () => ({ MobileNav: () => null }));
 import { metadata as trustCenterMetadata } from "../app/trust-center/page";
@@ -167,6 +168,18 @@ describe("technical SEO and crawler access contract", () => {
     expect(researchArticleMetadata.openGraph?.url).toBe(
       `${canonicalOrigin}/research/threatfade-quic-c2-detection`,
     );
+  });
+
+  it("serves llms.txt as newline-delimited text on the canonical host", async () => {
+    const response = llmsGet();
+    const body = await response.text();
+
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    expect(body).toContain("\n");
+    expect(body).not.toContain("\\n");
+    expect(body).toContain("https://www.tinlance.com");
+    expect(body).toContain("/trust-center");
+    expect(body).toContain("/vulnerability-disclosure");
   });
 
   it("renders a keyboard skip link before the primary navigation", () => {
