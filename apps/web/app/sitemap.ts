@@ -15,11 +15,14 @@ const staticRoutes = [
   "/engineering",
   "/engineering/fdse",
   "/security",
+  "/trust-center",
+  "/vulnerability-disclosure",
   "/industries",
   "/research",
   ...(caseStudies.length > 0 ? ["/case-studies"] : []),
   ...caseStudies.map((item) => item.canonicalPath),
   "/guides",
+  "/resources",
   "/documentation",
   "/docs/api",
   "/assessment",
@@ -48,7 +51,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
           : route.startsWith("/services/")
             ? 0.8
             : route.startsWith("/research") ||
-                route.startsWith("/case-studies")
+                route.startsWith("/case-studies") ||
+                route === "/resources"
               ? 0.75
               : [
                     "/assessment",
@@ -58,6 +62,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
                     "/engineering",
                     "/engineering/fdse",
                     "/security",
+                    "/trust-center",
+                    "/vulnerability-disclosure",
                     "/sales-engineer",
                     "/docs/api",
                     "/industries",
