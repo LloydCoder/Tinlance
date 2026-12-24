@@ -141,6 +141,19 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     },
   );
 
+  it("does not treat a whitespace-only approval ID as an approval", async () => {
+    await authorizeMcpTool({
+      principal,
+      tool,
+      args: { projectId: "project-a", approvalId: "   " },
+      requestId: "req-empty-approval",
+    });
+
+    expect(mocks.authorizeAgentPermission).toHaveBeenCalledWith(
+      expect.objectContaining({ approvalPresent: false }),
+    );
+  });
+
   it("denies a tool that is not in the persisted agent grant", async () => {
     mocks.queryRaw.mockResolvedValue([activeAgent({ allowedTools: [] })]);
 
