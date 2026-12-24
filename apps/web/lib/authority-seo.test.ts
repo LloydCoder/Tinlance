@@ -8,6 +8,7 @@ import { metadata as homeMetadata } from "../app/page";
 import { metadata as notFoundMetadata } from "../app/not-found";
 import { metadata as researchArticleMetadata } from "../app/research/threatfade-quic-c2-detection/page";
 import { LeadForm } from "../components/lead-form";
+import { SiteHeader } from "../components/site-header";
 import { metadata as resourcesMetadata } from "../app/resources/page";
 import { metadata as trustCenterMetadata } from "../app/trust-center/page";
 import { metadata as vulnerabilityDisclosureMetadata } from "../app/vulnerability-disclosure/page";
@@ -25,7 +26,7 @@ import { metadata as proposalMetadata } from "../app/proposal/[token]/layout";
 import { metadata as unsubscribeMetadata } from "../app/unsubscribe/page";
 import { metadata as clientOnboardingMetadata } from "../app/client-onboarding/[token]/layout";
 import { canonicalPathFromPathname } from "./site";
-import { caseStudies } from "./authority";
+import { SITE_URL, caseStudies } from "./authority";
 import { generateMetadata as generateServiceMetadata } from "../app/services/[slug]/page";
 import { GET as getApiMetadata } from "../app/api/v1/route";
 import { GET as getOpenApi } from "../app/docs/api/openapi/route";
@@ -56,6 +57,7 @@ describe("technical SEO and crawler access contract", () => {
 
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.every((url) => url.startsWith(canonicalOrigin))).toBe(true);
+    expect(SITE_URL).toBe(canonicalOrigin);
 
     for (const path of [
       "/",
@@ -163,6 +165,13 @@ describe("technical SEO and crawler access contract", () => {
     );
     expect(researchArticleMetadata.openGraph?.url).toBe(
       `${canonicalOrigin}/research/threatfade-quic-c2-detection`,
+    );
+  });
+
+  it("renders a keyboard skip link before the primary navigation", () => {
+    const markup = renderToStaticMarkup(createElement(SiteHeader));
+    expect(markup.indexOf('href="#main-content"')).toBeLessThan(
+      markup.indexOf("<header"),
     );
   });
 
