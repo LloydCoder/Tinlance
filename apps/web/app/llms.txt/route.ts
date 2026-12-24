@@ -43,7 +43,7 @@ export function GET() {
     "- Historical ThreatFade experiment results are explicitly scoped as historical MVP evidence, not universal production guarantees.",
   ];
 
-  return new NextResponse(`${lines.join("\\n")}\\n`, {
+  return new NextResponse(`${lines.join("\n")}\n`, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
