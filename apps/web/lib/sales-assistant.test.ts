@@ -14,7 +14,7 @@ describe("M11 public AI Sales Engineer", () => {
     expect(result.answer).toContain("Tinlance");
     expect(result.citations.length).toBeGreaterThan(0);
     expect(result.confidence).toBe("SUPPORTED");
-    expect(result.assessmentUrl).toBe("https://tinlance.com/assessment");
+    expect(result.assessmentUrl).toBe("https://www.tinlance.com/assessment");
   });
 
 
