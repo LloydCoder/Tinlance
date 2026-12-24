@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { enforcePublicRateLimit } from "@/lib/security/rate-limit";
 import { handleMcp } from "@/lib/mcp/server";
+
+vi.mock("@/lib/security/rate-limit", () => ({
+  enforcePublicRateLimit: vi.fn(async () => ({
+    allowed: true,
+    remaining: 599,
+    retryAfter: 60,
+    limit: 600,
+  })),
+}));
 
 describe("MCP gateway transport boundary", () => {
   it("rejects non-POST transport methods", async () => {
@@ -8,6 +18,30 @@ describe("MCP gateway transport boundary", () => {
     );
     expect(response.status).toBe(405);
     expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("applies a hashed client-IP limit before bearer verification and body parsing", async () => {
+    vi.mocked(enforcePublicRateLimit).mockResolvedValueOnce({
+      allowed: false,
+      remaining: 0,
+      retryAfter: 45,
+      limit: 600,
+    });
+
+    const response = await handleMcp(
+      new Request("https://tinlance.test/mcp", {
+        method: "POST",
+        headers: { "x-real-ip": "203.0.113.45" },
+      }),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("45");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(enforcePublicRateLimit).toHaveBeenCalledWith(
+      expect.stringMatching(/^mcp:preauth:[a-f0-9]{32}$/),
+      "mcp",
+    );
   });
 
   it("requires bearer authentication before dispatch", async () => {
