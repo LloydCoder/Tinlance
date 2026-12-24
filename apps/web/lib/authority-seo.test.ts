@@ -10,6 +10,7 @@ import { metadata as researchArticleMetadata } from "../app/research/threatfade-
 import { LeadForm } from "../components/lead-form";
 import { SiteHeader } from "../components/site-header";
 import { metadata as resourcesMetadata } from "../app/resources/page";
+vi.mock("../components/mobile-nav", () => ({ MobileNav: () => null }));
 import { metadata as trustCenterMetadata } from "../app/trust-center/page";
 import { metadata as vulnerabilityDisclosureMetadata } from "../app/vulnerability-disclosure/page";
 import { metadata as careersMetadata } from "../app/careers/page";
