@@ -158,7 +158,7 @@ export async function authorizeMcpTool(input: {
         requestId,
         risk,
         dataClassification: tool.dataClassification,
-        approvalPresent: approvalIdProvided,
+        approvalPresent: false,
       });
       if (security.decision === "DENY" || security.decision === "BLOCKED") {
         decision = "DENY";
