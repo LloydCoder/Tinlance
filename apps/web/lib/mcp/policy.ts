@@ -164,7 +164,8 @@ export async function authorizeMcpTool(input: {
       reason = "multiple_permissions_require_explicit_policy";
     } else {
       const approvalIdProvided =
-        typeof args.approvalId === "string" && args.approvalId.trim().length > 0;
+        typeof args.approvalId === "string" &&
+        args.approvalId.trim().length > 0;
       const security = await authorizeAgentPermission({
         organizationId: principal.organizationId,
         agentId: principal.agentId,
