@@ -16,6 +16,8 @@ const columns = [
       ["Engineering", "/engineering"],
       ["Security & Trust", "/security"],
       ["Evidence / Work", "/work"],
+      ["Case Studies", "/case-studies"],
+      ["Resources", "/resources"],
       ["Insights", "/insights"],
       ["Research", "/research"],
       ["Guides", "/guides"],
@@ -43,6 +45,8 @@ const columns = [
       ["Privacy", "/privacy"],
       ["Terms", "/terms"],
       ["Cookies", "/cookies"],
+      ["Trust Center", "/trust-center"],
+      ["Vulnerability Disclosure", "/vulnerability-disclosure"],
     ],
   },
 ] as const;
