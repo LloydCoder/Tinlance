@@ -98,6 +98,10 @@ async function authorize(
       ),
     };
   const rid = requestId(ctx);
+  const approvalId =
+    typeof args.approvalId === "string" && args.approvalId.trim().length > 0
+      ? args.approvalId.trim()
+      : null;
   try {
     const rate = await enforcePublicRateLimit(
       `${principal.organizationId}:${principal.agentId}:${tool.toolId}`,
@@ -138,13 +142,9 @@ async function authorize(
     action: tool.name,
     resourceType: "McpTool",
     toolId: tool.toolId,
-    dataClassification:
-      tool.dataClassification === "CUSTOMER_CONFIDENTIAL"
-        ? ("CONFIDENTIAL" as const)
-        : (tool.dataClassification as
-            "PUBLIC" | "INTERNAL" | "CONFIDENTIAL" | "RESTRICTED" | "SECRET"),
+    dataClassification: tool.dataClassification,
     requestedRisk: m7Risk(tool),
-    approvalPresent: typeof args.approvalId === "string",
+    approvalPresent: approvalId !== null,
     context: { tenantId: principal.organizationId },
   };
   const security = await enforcePersistedSecurity({
@@ -175,8 +175,6 @@ async function authorize(
       ),
     };
   if (decision.decision === "REQUIRE_APPROVAL") {
-    const approvalId =
-      typeof args.approvalId === "string" ? args.approvalId : null;
     if (!approvalId) {
       const created = await createApproval({
         principal,
