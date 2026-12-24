@@ -542,4 +542,48 @@ describe("MCP authorization behavior under live agent-state changes", () => {
       }),
     );
   });
+
+  it("requires human approval when persisted M7 policy requires it", async () => {
+    mocks.authorizeAgentPermission.mockResolvedValue({
+      decision: "REQUIRE_APPROVAL",
+      policyId: "policy-a",
+      policyVersion: "1",
+      reasonCode: "HIGH_RISK_APPROVAL_REQUIRED",
+      risk: { score: 70, level: "HIGH" },
+      approvalRequired: true,
+      stepUpRequired: false,
+    });
+
+    const result = await authorizeMcpTool({
+      principal,
+      tool,
+      args: { projectId: "project-a" },
+      requestId: "req-policy-approval",
+    });
+
+    expect(result.decision).toBe("REQUIRE_APPROVAL");
+    expect(result.reason).toBe("high_risk_approval_required");
+  });
+
+  it("fails closed when persisted M7 policy requires human step-up", async () => {
+    mocks.authorizeAgentPermission.mockResolvedValue({
+      decision: "REQUIRE_STEP_UP",
+      policyId: "policy-a",
+      policyVersion: "1",
+      reasonCode: "STEP_UP_REQUIRED",
+      risk: { score: 80, level: "HIGH" },
+      approvalRequired: false,
+      stepUpRequired: true,
+    });
+
+    const result = await authorizeMcpTool({
+      principal,
+      tool,
+      args: { projectId: "project-a" },
+      requestId: "req-policy-step-up",
+    });
+
+    expect(result.decision).toBe("DENY");
+    expect(result.reason).toBe("step_up_required");
+  });
 });
