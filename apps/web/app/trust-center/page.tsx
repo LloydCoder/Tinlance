@@ -130,7 +130,7 @@ export default function TrustCenterPage() {
               </div>
             </article>
             <article className="capability-card">
-              <EvidenceStatusBadge status="PLANNED" />
+              <span className="capability-index">NOT CLAIMED</span>
               <div className="capability-card-body">
                 <h3>Independent assurance</h3>
                 <p>This page does not represent Tinlance as SOC 2 or ISO 27001 certified and does not claim an independent penetration-test attestation. Any future external assurance will be described only after it is verified.</p>
