@@ -160,9 +160,21 @@ export async function authorizeMcpTool(input: {
       if (security.decision === "DENY" || security.decision === "BLOCKED") {
         decision = "DENY";
         reason = security.reasonCode.toLowerCase();
-      } else if (tool.approvalRequired) {
+      } else if (
+        security.decision === "REQUIRE_STEP_UP" ||
+        security.stepUpRequired
+      ) {
+        // MCP agent credentials cannot satisfy a human step-up challenge.
+        // Fail closed even if policy changes between the gateway checks.
+        decision = "DENY";
+        reason = "step_up_required";
+      } else if (
+        security.decision === "REQUIRE_APPROVAL" ||
+        security.approvalRequired ||
+        tool.approvalRequired
+      ) {
         decision = "REQUIRE_APPROVAL";
-        reason = "human_approval_required";
+        reason = security.reasonCode.toLowerCase();
       }
     }
   }
