@@ -157,6 +157,7 @@ export async function authorizeMcpTool(input: {
         toolId: tool.toolId,
         requestId,
         risk,
+        dataClassification: tool.dataClassification,
         approvalPresent: approvalIdProvided,
       });
       if (security.decision === "DENY" || security.decision === "BLOCKED") {
@@ -173,10 +174,16 @@ export async function authorizeMcpTool(input: {
       } else if (
         security.decision === "REQUIRE_APPROVAL" ||
         security.approvalRequired ||
-        tool.approvalRequired
+        tool.approvalRequired ||
+        approvalIdProvided
       ) {
         decision = "REQUIRE_APPROVAL";
-        reason = security.reasonCode.toLowerCase();
+        reason =
+          security.decision === "REQUIRE_APPROVAL"
+            ? security.reasonCode.toLowerCase()
+            : approvalIdProvided
+              ? "approval_consumption_required"
+              : "human_approval_required";
       }
     }
   }
