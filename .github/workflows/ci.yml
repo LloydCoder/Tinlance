@@ -232,7 +232,7 @@ jobs:
           severity: CRITICAL,HIGH
       - name: Verify FDE API urllib3 runtime provenance
         run: |
-          docker run --rm --entrypoint python tinlance-fde-api:ci -c "import importlib.metadata as m; versions=sorted({d.version for d in m.distributions() if d.metadata.get('Name','').lower() == 'urllib3'}); assert versions == ['2.8.0'], versions"
+          docker run --rm --entrypoint python tinlance-fde-api:ci -c "import importlib.metadata as m; versions=sorted({d.version for d in m.distributions() if d.metadata.get('Name','').lower() == 'urllib3'}); assert len(versions) == 1 and (2, 8, 1) <= tuple(map(int, versions[0].split('.')[:3])) < (3, 0, 0), versions"
       - name: Scan FDE API image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
