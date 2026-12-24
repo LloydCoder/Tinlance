@@ -122,7 +122,7 @@ export default function AssessmentPage() {
         if (body.fields) focusFirstError(body.fields as Errors);
         return;
       }
-      setResult(body); setStatus("success"); track("assessment_result_viewed", { submitted: 1 });
+      setResult(body); setStatus("success");
     } catch {
       setServerError("We could not reach the assessment service. Your answers are still on this page; please try again."); setStatus("idle");
     }
