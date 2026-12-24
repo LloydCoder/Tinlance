@@ -539,8 +539,36 @@ describe("MCP authorization behavior under live agent-state changes", () => {
         clientId: "client-a",
         ownerUserId: "user-a",
         permission: "project:read",
+        dataClassification: "CUSTOMER_CONFIDENTIAL",
       }),
     );
+  });
+
+  it("forces server-side approval consumption when a high-risk approval ID is supplied", async () => {
+    mocks.authorizeAgentPermission.mockResolvedValue({
+      decision: "ALLOW",
+      policyId: "policy-a",
+      policyVersion: "1",
+      reasonCode: "POLICY_ALLOWED",
+      risk: { score: 70, level: "HIGH" },
+      approvalRequired: false,
+      stepUpRequired: false,
+    });
+
+    const highRiskTool = {
+      ...tool,
+      riskLevel: "HIGH_IMPACT" as const,
+      approvalRequired: false,
+    };
+    const result = await authorizeMcpTool({
+      principal,
+      tool: highRiskTool,
+      args: { projectId: "project-a", approvalId: "approval-a" },
+      requestId: "req-approval-consumption",
+    });
+
+    expect(result.decision).toBe("REQUIRE_APPROVAL");
+    expect(result.reason).toBe("approval_consumption_required");
   });
 
   it("requires human approval when persisted M7 policy requires it", async () => {
