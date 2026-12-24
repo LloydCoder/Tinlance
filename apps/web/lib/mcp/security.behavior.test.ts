@@ -154,6 +154,26 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     );
   });
 
+  it("requires consumption of an exact approval even when the policy gateway allows the action", async () => {
+    const result = await authorizeMcpTool({
+      principal,
+      tool,
+      args: { projectId: "project-a", approvalId: "mcp_appr_valid" },
+      requestId: "req-approved-action",
+    });
+
+    expect(result).toMatchObject({
+      decision: "REQUIRE_APPROVAL",
+      reason: "approval_consumption_required",
+    });
+    expect(mocks.authorizeAgentPermission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        approvalPresent: true,
+        dataClassification: tool.dataClassification,
+      }),
+    );
+  });
+
   it("denies a tool that is not in the persisted agent grant", async () => {
     mocks.queryRaw.mockResolvedValue([activeAgent({ allowedTools: [] })]);
 
