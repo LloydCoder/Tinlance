@@ -142,7 +142,7 @@ export async function authorizeMcpTool(input: {
       decision = "DENY";
       reason = "multiple_permissions_require_explicit_policy";
     } else {
-      const security = await authorizeAgentPermission({
+      const approvalIdProvided =\n        typeof args.approvalId === "string" && args.approvalId.trim().length > 0;\n      const security = await authorizeAgentPermission({
         organizationId: principal.organizationId,
         agentId: principal.agentId,
         clientId: principal.clientId,
