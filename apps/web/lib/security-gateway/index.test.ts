@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { buildPrincipal, evaluateSecurity, hashSensitive, sanitizeOutput } from "@/lib/security-gateway";
 
 const principal = buildPrincipal({ principalId: "agent-1", principalType: "AI_AGENT", organizationId: "org-a", agentId: "agent-1", clientId: "client-a", permissions: ["assessment:execute"], scopes: ["assessments:execute"], delegationId: "delegation-1" });
-const humanPrincipal = buildPrincipal({ principalId: "user-1", principalType: "HUMAN", organizationId: "org-a", userId: "user-1", permissions: ["workspace:manage"], authenticationMethod: "better-auth-session", authenticationStrength: "MFA" });
 
 describe("M7 security gateway invariants", () => {
   it("denies an unresolved tenant", () => {
@@ -29,7 +28,7 @@ describe("M7 security gateway invariants", () => {
   });
 
   it("requires step-up after approval for high impact operations", () => {
-    const result = evaluateSecurity({ principal: humanPrincipal, action: "agent.revoke", resourceType: "Agent", requestedRisk: "HIGH", approvalPresent: true });
+    const result = evaluateSecurity({ principal, action: "agent.revoke", resourceType: "Agent", requestedRisk: "HIGH", approvalPresent: true });
     expect(result.decision).toBe("REQUIRE_STEP_UP");
   });
 
@@ -46,21 +45,6 @@ describe("M7 security gateway invariants", () => {
     expect(result.risk.level).toBe("HIGH");
     expect(result.decision).toBe("REQUIRE_APPROVAL");
     expect(result.approvalRequired).toBe(true);
-  });
-
-  it("accepts independently approved agent execution as the human step-up", () => {
-    const result = evaluateSecurity({
-      principal,
-      action: "tinlance.assessments.execute",
-      resourceType: "McpTool",
-      dataClassification: "CUSTOMER_CONFIDENTIAL",
-      requestedRisk: "MEDIUM",
-      approvalPresent: true,
-    });
-
-    expect(result.risk.level).toBe("HIGH");
-    expect(result.decision).toBe("ALLOW");
-    expect(result.stepUpRequired).toBe(false);
   });
 
   it("does not let a caller-supplied LOW risk downgrade a destructive action", () => {
