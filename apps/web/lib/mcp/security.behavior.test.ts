@@ -168,7 +168,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
     });
     expect(mocks.authorizeAgentPermission).toHaveBeenCalledWith(
       expect.objectContaining({
-        approvalPresent: true,
+        approvalPresent: false,
         dataClassification: tool.dataClassification,
       }),
     );
