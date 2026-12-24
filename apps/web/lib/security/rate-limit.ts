@@ -1,7 +1,7 @@
 import { Redis } from "@upstash/redis";
 
 const WINDOW_SECONDS = 60;
-const LIMITS = { read: 120, write: 60, expensive: 5 } as const;
+const LIMITS = { read: 120, write: 60, expensive: 5, mcp: 600 } as const;
 const FALLBACK_MAX_KEYS = 10_000;
 
 type LocalBucket = { count: number; expiresAt: number };
