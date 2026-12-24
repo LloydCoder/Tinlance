@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   queryRaw: vi.fn(),
+  memberFindUnique: vi.fn(),
   auditCreate: vi.fn(),
   executeRaw: vi.fn(),
   transaction: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: {
     $queryRaw: mocks.queryRaw,
+    member: { findUnique: mocks.memberFindUnique },
     auditEvent: { create: mocks.auditCreate },
     $executeRaw: mocks.executeRaw,
     $transaction: mocks.transaction,
@@ -69,6 +71,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.queryRaw.mockResolvedValue([activeAgent()]);
+    mocks.memberFindUnique.mockResolvedValue({ id: "member-a", user: { banned: false, banExpires: null } });
     mocks.auditCreate.mockResolvedValue({});
     mocks.authorizeAgentPermission.mockResolvedValue({
       decision: "ALLOW",
@@ -83,6 +86,25 @@ describe("MCP authorization behavior under live agent-state changes", () => {
         }),
     );
     mocks.transactionExecuteRaw.mockResolvedValue(1);
+  });
+
+  it.each([
+    ["owner removed from organization", null],
+    ["owner account permanently banned", { id: "member-a", user: { banned: true, banExpires: null } }],
+    ["owner account temporarily banned", { id: "member-a", user: { banned: true, banExpires: new Date(Date.now() + 60_000) } }],
+  ])("denies agent execution when %s", async (_scenario, membership) => {
+    mocks.memberFindUnique.mockResolvedValue(membership);
+
+    const result = await authorizeMcpTool({
+      principal,
+      tool,
+      args: { projectId: "project-a" },
+      requestId: "req-owner-inactive",
+    });
+
+    expect(result.decision).toBe("DENY");
+    expect(result.reason).toBe("agent_owner_inactive");
+    expect(mocks.authorizeAgentPermission).not.toHaveBeenCalled();
   });
 
   it("denies an agent revoked after its bearer token was issued", async () => {
