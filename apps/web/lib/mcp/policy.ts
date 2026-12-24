@@ -142,7 +142,9 @@ export async function authorizeMcpTool(input: {
       decision = "DENY";
       reason = "multiple_permissions_require_explicit_policy";
     } else {
-      const approvalIdProvided =\n        typeof args.approvalId === "string" && args.approvalId.trim().length > 0;\n      const security = await authorizeAgentPermission({
+      const approvalIdProvided =
+        typeof args.approvalId === "string" && args.approvalId.trim().length > 0;
+      const security = await authorizeAgentPermission({
         organizationId: principal.organizationId,
         agentId: principal.agentId,
         clientId: principal.clientId,
@@ -155,7 +157,7 @@ export async function authorizeMcpTool(input: {
         toolId: tool.toolId,
         requestId,
         risk,
-        approvalPresent: typeof args.approvalId === "string",
+        approvalPresent: approvalIdProvided,
       });
       if (security.decision === "DENY" || security.decision === "BLOCKED") {
         decision = "DENY";
