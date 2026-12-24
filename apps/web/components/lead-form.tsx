@@ -19,8 +19,9 @@ export function LeadForm({ csrfToken }: { csrfToken: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setStatus("submitting");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const key = idempotencyKey ?? crypto.randomUUID();
     if (!idempotencyKey) setIdempotencyKey(key);
 
@@ -35,7 +36,7 @@ export function LeadForm({ csrfToken }: { csrfToken: string }) {
       });
       setStatus(response.ok ? "success" : "error");
       if (response.ok) {
-        event.currentTarget.reset();
+        formElement.reset();
         setIdempotencyKey(null);
       }
     } catch {
@@ -67,7 +68,7 @@ export function LeadForm({ csrfToken }: { csrfToken: string }) {
   }
 
   return (
-    <form method="post" onSubmit={submit} className="grid gap-5" noValidate>
+    <form method="post" onSubmit={submit} className="grid gap-5">
       <input type="hidden" name="csrfToken" value={csrfToken} />
       <div className="grid gap-5 md:grid-cols-2">
         <label className="grid gap-2 text-sm font-semibold">
