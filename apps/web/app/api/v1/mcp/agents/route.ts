@@ -49,9 +49,38 @@ export async function POST(request: Request) {
   const id = `mcp_agent_${crypto.randomUUID().replaceAll("-", "")}`;
   try {
     await db.$transaction(async (tx) => {
-      await tx.$executeRaw(Prisma.sql`INSERT INTO "McpAgent" ("id","organizationId","ownerUserId","clientId","name","description","status","environment","scopes","allowedTools","tokenPrefix","tokenHash","expiresAt","createdAt","updatedAt") VALUES (${id},${principal.organizationId},${principal.userId},${input.clientId},${input.name},${input.description ?? null},'ACTIVE',${input.environment},${JSON.stringify(input.scopes)}::jsonb,${JSON.stringify(input.allowedTools)}::jsonb,${mcpTokenPrefix(token)},${mcpTokenHash(token)},${expiresAt},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`);
-      await tx.auditEvent.create({ data: { organizationId: principal.organizationId, actorUserId: principal.userId, action: "MCP_AGENT_CREATED", resourceType: "McpAgent", resourceId: id, requestId, metadata: { clientId: input.clientId, environment: input.environment, scopes: input.scopes, allowedTools: input.allowedTools, expiresAt: expiresAt.toISOString() } } });
-    });
+      await tx.$executeRaw(Prisma.sql`
+        INSERT INTO "McpAgent" (
+          "id", "organizationId", "ownerUserId", "clientId", "name", "description",
+          "status", "environment", "scopes", "allowedTools", "tokenPrefix", "tokenHash",
+          "expiresAt", "createdAt", "updatedAt"
+        ) VALUES (
+          ${id}, ${principal.organizationId}, ${principal.userId}, ${input.clientId},
+          ${input.name}, ${input.description ?? null}, 'ACTIVE', ${input.environment},
+          ${JSON.stringify(input.scopes)}::jsonb, ${JSON.stringify(input.allowedTools)}::jsonb,
+          ${mcpTokenPrefix(token)}, ${mcpTokenHash(token)}, ${expiresAt},
+          CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+      `);
+
+      await tx.auditEvent.create({
+        data: {
+          organizationId: principal.organizationId,
+          actorUserId: principal.userId,
+          action: "MCP_AGENT_CREATED",
+          resourceType: "McpAgent",
+          resourceId: id,
+          requestId,
+          metadata: {
+            clientId: input.clientId,
+            environment: input.environment,
+            scopes: input.scopes,
+            allowedTools: input.allowedTools,
+            expiresAt: expiresAt.toISOString(),
+          },
+        },
+      });
+    });;
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -62,5 +91,25 @@ export async function POST(request: Request) {
       return json({ code: "CONFLICT", detail: "Agent clientId or credential already exists", requestId }, 409, requestId);
     throw error;
   }
-  return new Response(JSON.stringify({ data: { id, clientId: input.clientId, name: input.name, environment: input.environment, expiresAt: expiresAt.toISOString(), token }, requestId }), { status: 201, headers: { "content-type": "application/json", "cache-control": "no-store", "x-request-id": requestId } });
+  return new Response(
+    JSON.stringify({
+      data: {
+        id,
+        clientId: input.clientId,
+        name: input.name,
+        environment: input.environment,
+        expiresAt: expiresAt.toISOString(),
+        token,
+      },
+      requestId,
+    }),
+    {
+      status: 201,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "x-request-id": requestId,
+      },
+    },
+  );
 }
