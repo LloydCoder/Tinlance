@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <section className="section">
+    <main className="section">
       <div className="container">
         <span className="eyebrow">404</span>
         <h1>That system does not exist.</h1>
@@ -17,6 +17,6 @@ export default function NotFound() {
           <Link className="button button-dark" href="/">Back home</Link>
         </div>
       </div>
-    </section>
+    </main>
   );
 }

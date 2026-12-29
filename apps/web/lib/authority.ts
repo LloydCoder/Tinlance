@@ -1,4 +1,4 @@
-export const SITE_URL = "https://tinlance.com";
+export const SITE_URL = "https://www.tinlance.com";
 
 export type ContentStatus =
   | "CURRENT_IMPLEMENTED"

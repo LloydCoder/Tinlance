@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <JsonLd data={[organizationSchema, websiteSchema]} nonce={nonce} />
         <GrowthTracker />
         <SiteHeader />
-        <main>{children}</main>
+        <div id="main-content" tabIndex={-1}>{children}</div>
         <SiteFooter />
         {!sensitiveSurface && <ChatwootWidget />}
       </body>

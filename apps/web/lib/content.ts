@@ -59,7 +59,49 @@ export const services: Service[] = [
     description:
       "Workflow automation that connects people, systems, data, and AI without adding operational drag.",
   },
-];
+  {
+    slug: "software-engineering",
+    name: "Software Engineering",
+    eyebrow: "ENGINEER",
+    description:
+      "Secure web applications, APIs, internal platforms, and integrations designed around the systems and operating workflows your team already depends on.",
+  },
+  {
+    slug: "cybersecurity-engineering",
+    name: "Cybersecurity Engineering",
+    eyebrow: "DEFEND",
+    description:
+      "Practical application, API, cloud, and delivery-pipeline security engineering with evidence-led findings and remediation.",
+  },
+  {
+    slug: "ai-agent-security",
+    name: "AI Agent Security",
+    eyebrow: "GOVERN",
+    description:
+      "Identity, tool permissions, delegated authority, prompt-injection resistance, bounded execution, human approval, and audit controls for AI agents.",
+  },
+  {
+    slug: "rag-security",
+    name: "RAG Security",
+    eyebrow: "PROTECT DATA",
+    description:
+      "Protect retrieval pipelines against cross-tenant leakage, poisoned content, unauthorized retrieval, and instruction injection.",
+  },
+  {
+    slug: "ai-automation",
+    name: "AI Automation",
+    eyebrow: "ORCHESTRATE",
+    description:
+      "AI-assisted workflow automation that combines deterministic rules, APIs, human approvals, idempotency, monitoring, and exception handling.",
+  },
+  {
+    slug: "healthcare-ai",
+    name: "Healthcare AI Engineering",
+    eyebrow: "HEALTHTECH",
+    description:
+      "Secure AI-enabled healthcare operations and information workflows, with privacy, clinical oversight, validation, and regulatory boundaries defined before deployment.",
+  },
+]
 
 export const proof: ProofItem[] = [
   {

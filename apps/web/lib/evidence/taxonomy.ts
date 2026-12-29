@@ -141,10 +141,10 @@ export const evidenceRecords = {
   tinlanceCi: {
     id: "tinlance-ci",
     title: "Tinlance repository quality gates",
-    status: "TESTED",
+    status: "IMPLEMENTED",
     evidenceType: "AUTOMATED_TEST",
-    description: "Automated repository gates covering application, API, security and supply-chain checks.",
-    scope: "Current repository CI configuration.",
+    description: "Automated repository gates are configured for application, API, security and supply-chain checks.",
+    scope: "Repository CI configuration; per-commit pass status must be verified against the corresponding workflow run.",
     source: "Tinlance GitHub Actions",
     sourceUrl: "https://github.com/LloydCoder/Tinlance/actions",
     repository: "LloydCoder/Tinlance",

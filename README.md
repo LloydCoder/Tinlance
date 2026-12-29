@@ -21,6 +21,16 @@
 
 The visual above is generated from the current application code. It is a product/architecture visual, not live telemetry or simulated operational data. The live public engineering surface is [tinlance.com/engineering](https://www.tinlance.com/engineering).
 
+## Trust, security and disclosure
+
+- [Trust Center](https://www.tinlance.com/trust-center) — current control descriptions, evidence status and assurance boundaries.
+- [Vulnerability Disclosure](https://www.tinlance.com/vulnerability-disclosure) — public scope, safe testing expectations and initial reporting instructions.
+- [Security engineering](https://www.tinlance.com/security) — platform security architecture and verification evidence.
+- [Resources](https://www.tinlance.com/resources) — published guides, research, engineering insights and API documentation.
+
+The public website uses project-provided brand SVGs and repository-authored technical visuals. Third-party photography is not currently used; see [the image asset register](./docs/brand/image-asset-register.md).
+
+
 ## Why Tinlance
 
 Tinlance connects commercial discovery, customer delivery, engineering execution, security controls, evaluation, and productization without creating parallel authorities for identity, authorization, audit, or execution.
@@ -56,7 +66,7 @@ The public pages are designed to run without production credentials. Authenticat
 | Component | Current repository requirement |
 |---|---|
 | Node.js | 22.x in CI |
-| pnpm | 10.14.0 |
+| pnpm | 10.34.6 |
 | Python | 3.12 for apps/fde-api |
 | PostgreSQL | 16 for application CI/migrations |
 | Docker | Required for container, SBOM, Trivy, and ZAP validation |

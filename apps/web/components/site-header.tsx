@@ -1,3 +1,4 @@
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MobileNav } from "./mobile-nav";
@@ -13,7 +14,9 @@ const navigation = [
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <header className="site-header">
       <div className="container header-inner">
         <Link className="brand" href="/" aria-label="Tinlance home">
           <Image
@@ -40,6 +43,7 @@ export function SiteHeader() {
           <MobileNav />
         </div>
       </div>
-    </header>
+      </header>
+    </>
   );
 }

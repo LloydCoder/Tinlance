@@ -7,6 +7,7 @@ import {
 type EvidenceStatusProps = {
   status: EvidenceStatus;
   className?: string;
+  label?: string;
 };
 
 const statusStyle: Record<EvidenceStatus, CSSProperties> = {
@@ -17,13 +18,14 @@ const statusStyle: Record<EvidenceStatus, CSSProperties> = {
   PLANNED: { borderColor: "#c5c9c6", background: "#f2f3f2" },
 };
 
-export function EvidenceStatusBadge({ status, className = "" }: EvidenceStatusProps) {
+export function EvidenceStatusBadge({ status, className = "", label }: EvidenceStatusProps) {
   const meta = EVIDENCE_STATUS_META[status];
+  const displayLabel = label ?? meta.label;
   return (
     <span
       className={`evidence-status evidence-status-${status.toLowerCase()} ${className}`.trim()}
       title={meta.definition}
-      aria-label={`Evidence status: ${meta.label}. ${meta.definition}`}
+      aria-label={`Evidence status: ${displayLabel}. ${meta.definition}`}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -38,7 +40,7 @@ export function EvidenceStatusBadge({ status, className = "" }: EvidenceStatusPr
       }}
     >
       <span aria-hidden="true" className="evidence-status-mark" style={{ width: 7, height: 7, borderRadius: "50%", background: "currentColor" }} />
-      Status: {meta.label}
+      Status: {displayLabel}
     </span>
   );
 }
