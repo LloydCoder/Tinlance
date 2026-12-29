@@ -249,6 +249,23 @@ describe("technical SEO and crawler access contract", () => {
     expect(openApiResponse.headers.get("x-robots-tag")).toBe(
       "noindex, nofollow",
     );
+    const openApi = await openApiResponse.json();
+
+    expect(openApi.servers[0].url).toBe(canonicalOrigin);
+    expect(openApi.components.securitySchemes.sessionCookie).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+      name: "__Secure-tinlance.session_token",
+    });
+    expect(openApi.paths["/v1/api-keys"].get.security).toEqual([
+      { sessionCookie: [] },
+    ]);
+    expect(openApi.paths["/v1/api-keys"].post.security).toEqual([
+      { sessionCookie: [] },
+    ]);
+    expect(openApi.paths["/v1/api-keys/{credentialId}"].delete.security).toEqual([
+      { sessionCookie: [] },
+    ]);
   });
 
   it("permanently redirects orphaned legacy service pages", async () => {

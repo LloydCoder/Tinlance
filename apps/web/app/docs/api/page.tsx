@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 
 const sections = [
   ["Authentication", "External integrations use organization-scoped Bearer API credentials. Credentials are scoped, expirable, revocable and shown only once."],
+  ["Credential administration", "Creating, listing, and revoking API credentials requires an authorized organization administrator using a Better Auth browser session. A Tinlance API bearer credential cannot create, list, or revoke other credentials."],
   ["Stable resources", "Projects, assessments, findings, evidence metadata, reports, remediations and governed workflow runs are exposed through /v1."],
   ["Async execution", "Assessment execution returns 202 with a workflowRunId. M4 durable automation performs the FDE work and the run endpoint exposes its state."],
   ["Errors", "Errors use application/problem+json with HTTP status, stable code and requestId."],
