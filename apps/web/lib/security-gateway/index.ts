@@ -92,7 +92,7 @@ function riskFor(
     "action" | "method" | "path" | "dataClassification" | "requestedRisk"
   >,
 ): { score: number; level: RiskLevel } {
-  const text = \`\${input.action} \${input.method ?? ""} \${input.path ?? ""}\`;
+  const text = `${input.action} ${input.method ?? ""} ${input.path ?? ""}`;
   let inferredScore = 10;
   if (highImpactWords.test(text)) inferredScore += 25;
   if (destructiveWords.test(text)) inferredScore += 35;
@@ -316,7 +316,7 @@ export async function recordSecurityDecision(input: {
     data: {
       organizationId: input.request.principal.organizationId,
       actorUserId: input.request.principal.userId ?? null,
-      action: \`M7_\${input.result.decision}\`,
+      action: `M7_${input.result.decision}`,
       resourceType: input.request.resourceType,
       resourceId:
         input.request.resourceId ?? input.request.principal.principalId,
