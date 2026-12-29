@@ -665,6 +665,7 @@ describe("MCP authorization behavior under live agent-state changes", () => {
       decision: "REQUIRE_STEP_UP",
       policyId: "policy-a",
       policyVersion: "1",
+      reasonCode: "STEP_UP_REQUIRED",
       risk: { score: 80, level: "HIGH" },
       approvalRequired: false,
       stepUpRequired: true,
