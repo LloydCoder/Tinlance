@@ -13,9 +13,9 @@
     "security:audit": "pnpm audit --audit-level=high"
   },
   "devDependencies": {
-    "prettier": "3.9.6",
-    "turbo": "^2.10.10",
-    "typescript": "^5.9.3"
+    "prettier": "3.10.3",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
   },
   "pnpm": {
     "overrides": {
