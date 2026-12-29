@@ -109,9 +109,9 @@ export const researchItems: ResearchItem[] = [
   {
     slug: "threatfade-quic-c2-detection",
     type: "research",
-    title: "ThreatFade: How We Detected QUIC-Based C2 Evasion at Scale",
+    title: "ThreatFade: Behavioural Detection of QUIC C2 in a Controlled Experiment",
     summary:
-      "An early ThreatFade investigation using entropy and behavioural z-score analysis against a controlled Merlin QUIC C2 packet capture.",
+      "An early ThreatFade MVP experiment using entropy and behavioural z-score analysis against a controlled Merlin QUIC C2 packet capture.",
     abstract:
       "This research records an early ThreatFade MVP validation experiment. The experiment evaluated whether behavioural statistics could distinguish a known Merlin QUIC C2 traffic population from the clean test populations used in the experiment.",
     researchQuestion:
@@ -168,8 +168,14 @@ export const authorityTaxonomy = {
   ],
   supportingTopics: [
     "Cybersecurity",
+    "Cybersecurity Engineering",
+    "Software Engineering",
     "AI Agents",
+    "AI Agent Security",
     "RAG",
+    "RAG Security",
+    "Healthcare AI",
+    "AI Automation",
     "Production AI",
     "AI Infrastructure",
     "Security Engineering",
