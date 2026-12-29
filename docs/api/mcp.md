@@ -78,7 +78,8 @@ No public/customer MCP tool provides direct SQL, shell execution, arbitrary HTTP
 
 Authorization is centralized in `apps/web/lib/mcp/policy.ts` and is layered with existing Tinlance workspace RBAC. A tool must pass all of:
 
-- active agent status
+- active agent status and non-revoked, unexpired persisted credential
+- current organization membership for the delegated owner (including account-ban state)
 - organization/agent identity binding
 - explicit tool grant
 - required scopes
@@ -125,7 +126,7 @@ Access tokens, API keys, passwords, approval secrets and raw customer evidence a
 
 ## Revocation
 
-Agents can be revoked from the Tinlance API control plane. Revocation is checked both when credentials are verified and again against persisted agent state at every tool authorization decision. A token issued before revocation therefore cannot continue invoking tools. Persisted expiry, suspension, owner/client/organization substitution and environment substitution are also denied before permission evaluation.
+Agents can be revoked from the Tinlance API control plane. Revocation is checked both when credentials are verified and again against persisted agent state at every tool authorization decision. A token issued before revocation therefore cannot continue invoking tools. Persisted expiry, suspension, owner/client/organization substitution and environment substitution are also denied before permission evaluation. The owner must still be an active organization member and must not be subject to an effective account ban; workspace permissions are recalculated from current membership rather than trusted from the token.
 
 ## Versioning
 
