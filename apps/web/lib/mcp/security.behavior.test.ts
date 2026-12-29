@@ -71,7 +71,10 @@ describe("MCP authorization behavior under live agent-state changes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.queryRaw.mockResolvedValue([activeAgent()]);
-    mocks.memberFindUnique.mockResolvedValue({ id: "member-a", user: { banned: false, banExpires: null } });
+    mocks.memberFindUnique.mockResolvedValue({
+      id: "member-a",
+      user: { banned: false, banExpires: null },
+    });
     mocks.auditCreate.mockResolvedValue({});
     mocks.authorizeAgentPermission.mockResolvedValue({
       decision: "ALLOW",
@@ -90,8 +93,17 @@ describe("MCP authorization behavior under live agent-state changes", () => {
 
   it.each([
     ["owner removed from organization", null],
-    ["owner account permanently banned", { id: "member-a", user: { banned: true, banExpires: null } }],
-    ["owner account temporarily banned", { id: "member-a", user: { banned: true, banExpires: new Date(Date.now() + 60_000) } }],
+    [
+      "owner account permanently banned",
+      { id: "member-a", user: { banned: true, banExpires: null } },
+    ],
+    [
+      "owner account temporarily banned",
+      {
+        id: "member-a",
+        user: { banned: true, banExpires: new Date(Date.now() + 60_000) },
+      },
+    ],
   ])("denies agent execution when %s", async (_scenario, membership) => {
     mocks.memberFindUnique.mockResolvedValue(membership);
 
@@ -653,7 +665,6 @@ describe("MCP authorization behavior under live agent-state changes", () => {
       decision: "REQUIRE_STEP_UP",
       policyId: "policy-a",
       policyVersion: "1",
-      reasonCode: "STEP_UP_REQUIRED",
       risk: { score: 80, level: "HIGH" },
       approvalRequired: false,
       stepUpRequired: true,
